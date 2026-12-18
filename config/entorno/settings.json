@@ -1,0 +1,29 @@
+{
+  "lastChangelogVersion": "1.5.0",
+  "theme": "tokyonight",
+  "quietStartup": true,
+  "collapseChangelog": true,
+  "showHardwareCursor": true,
+  "fullscreenCopyOnSelect": false,
+  "packages": [
+    "npm:pi-claude-bridge@0.10.0",
+    "__NZC_SHELL__/memoriam/pi",
+    "__NZC_SHELL__",
+    "npm:pi-web-access@0.47.0"
+  ],
+  "extensions": [
+    "-builtin:codemode"
+  ],
+  "hideThinkingBlock": true,
+  "enableInstallTelemetry": false,
+  "enableAnalytics": false,
+  "doubleEscapeAction": "none",
+  "defaultTools": [
+    "+grep",
+    "+find",
+    "+tool_search"
+  ],
+  "terminal": {
+    "showTerminalProgress": false
+  }
+}

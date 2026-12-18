@@ -1,0 +1,9 @@
+#!/bin/sh
+aqui="$(dirname "$0")"
+node="${NZC_NODE:-node}"
+entrada="$(cat)"
+printf '%s\n' "$entrada" | "$node" "$aqui/revisar-claves.mjs" pre-push || exit 1
+. "$aqui/siguiente-hook.sh"
+siguiente="$(hook_siguiente pre-push)"
+if [ -x "$siguiente" ]; then printf '%s\n' "$entrada" | "$siguiente" "$@"; exit $?; fi
+exit 0

@@ -1,0 +1,22 @@
+{
+	"techoArranque": 18000,
+	"metaArranque": null,
+	"topeArchivoDeContexto": 5000,
+	"limiteBusquedaDeHerramientas": 3,
+	"cupo": {
+		"cincoHoras": {
+			"aviso": 80,
+			"tope": 95
+		},
+		"sieteDias": {
+			"aviso": 75,
+			"tope": 90
+		},
+		"ritmoSemanal": 10,
+		"saldo": {
+			"aviso": 2,
+			"tope": 0.5,
+			"moneda": "USD"
+		}
+	}
+}

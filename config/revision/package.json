@@ -1,0 +1,11 @@
+{
+  "name": "nzc-shell-revision",
+  "private": true,
+  "description": "Herramientas de la revisión del código antes de guardar (config/git-hooks/revisar-codigo.mjs) y de las pruebas de pantalla (test/pantalla/). Las instala instalar.ps1 con el extra de la revisión de código.",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@xterm/headless": "6.0.0",
+    "node-pty": "1.1.0",
+    "typescript": "7.0.2"
+  }
+}

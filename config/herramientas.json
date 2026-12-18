@@ -1,0 +1,9 @@
+{
+	"siempre": ["read", "bash", "edit", "write", "grep", "find", "ls", "codemode", "tool_search", "avance", "preguntar", "anotar_decision", "riesgo", "mem_search", "mem_get_observation", "mem_save", "mem_update", "mem_context", "mem_session_summary"],
+	"lugares": {
+		"proyecto": ["proyectos", "wiki", "conexiones", "sesiones", "delegar", "segundo_plano", "pruebas"],
+		"nzc-shell": ["proyectos", "sesiones", "delegar", "segundo_plano", "pruebas"],
+		"otra": ["delegar"]
+	},
+	"modoPlan": ["presentar_plan"]
+}

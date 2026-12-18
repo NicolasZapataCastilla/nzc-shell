@@ -1,0 +1,101 @@
+{
+	"$schema": "./config/revision/node_modules/@biomejs/biome/configuration_schema.json",
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"suspicious": {
+				"noControlCharactersInRegex": "off",
+				"noConfusingVoidType": "off"
+			},
+			"style": {
+				"noNonNullAssertion": "off",
+				"useTemplate": "off"
+			}
+		}
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"assist": {
+		"enabled": false
+	},
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"**/*.ts",
+			"**/*.mjs",
+			"**/*.js",
+			"!!memoriam"
+		]
+	},
+	"overrides": [
+		{
+			"includes": [
+				"extensions/conexiones.ts",
+				"test/conexiones.test.mjs",
+				"test/guardia-config-archivo.test.mjs"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noTemplateCurlyInString": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"extensions/tablero.ts"
+			],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noUselessUndefinedInitialization": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"extensions/tarjetas.ts"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noExplicitAny": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"lib/acciones.ts",
+				"lib/sesiones.ts"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noAssignInExpressions": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"lib/cuentas/claude.ts"
+			],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"useYield": "off"
+					}
+				}
+			}
+		}
+	]
+}

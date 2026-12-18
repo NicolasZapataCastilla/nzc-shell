@@ -1,0 +1,12 @@
+{
+  "name": "{{NOMBRE}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "{{DESCRIPCION}}",
+  "scripts": { "start": "node servidor.mjs", "probar": "node probar.mjs" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,7 @@
+{
+	"name": "nzc-shell-navegador",
+	"private": true,
+	"dependencies": {
+		"chrome-devtools-mcp": "1.13.0"
+	}
+}

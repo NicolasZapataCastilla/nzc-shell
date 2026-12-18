@@ -1,0 +1,121 @@
+import type { ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { Medicion, OpcionesMedir } from "./medicion.ts";
+import type { VistaReparto } from "./orquestacion.ts";
+import type { VistaMemoria } from "./memoria-vista.ts";
+import type { Nota } from "../memoriam/pi/estado/nota.ts";
+import type { Hueco } from "../memoriam/pi/wiki/huecos.ts";
+import type { Decision } from "./decisiones.ts";
+import type { Pagina } from "../memoriam/pi/wiki/wiki.ts";
+import type { DatosSesion, Sesion } from "./sesiones.ts";
+
+type Ctx = ExtensionCommandContext;
+
+export type Acciones = {
+	panel?: (oculto: boolean) => void;
+	panelOculto?: () => boolean;
+	razonamiento?: (oculto: boolean) => void;
+	razonamientoOculto?: () => boolean;
+	modelo?: (ctx: Ctx) => Promise<void>;
+	esfuerzo?: (ctx: Ctx) => Promise<void>;
+	historial?: (ctx: Ctx) => Promise<void>;
+	guia?: (ctx: Ctx) => Promise<void>;
+	estadisticas?: (ctx: Ctx) => Promise<void>;
+	dictado?: (ctx: Ctx) => Promise<void>;
+	dictadoDisponible?: () => boolean;
+	tareas?: () => { lista: { id: number; titulo: string; estado: string; nota?: string }[]; hechas: number };
+	cambiarTarea?: (id: number, cambio: "saltar" | "subir" | "bajar") => void;
+	menuTarea?: (id: number) => Promise<void>;
+	redibujarPanel?: () => void;
+	avisoEnPantalla?: (texto: string, tipo: "info" | "warning" | "error") => void;
+	comando?: (texto: string) => void;
+	nombrar?: (ctx: Ctx) => Promise<void>;
+	recargar?: (ctx: Ctx) => Promise<void>;
+	guiaEnCurso?: Promise<void>;
+	configuracion?: (ctx: ExtensionContext) => Promise<void>;
+	configuracionEnCurso?: Promise<void>;
+	planSolo?: { iniciar(): void; pausar(): void; seguir(): void; estado(): { activa: boolean; pausada: boolean; vueltas: number; tope: number } };
+	conocerte?: () => void;
+	guardar?: (ctx: Ctx) => Promise<void>;
+	cambios?: (ctx: Ctx) => Promise<void>;
+	rama?: (ctx: Ctx) => Promise<void>;
+	anchoChat?: () => number;
+	anchoPanel?: () => number;
+	releerGit?: () => void;
+	verPestana?: (arriba?: string, abajo?: string) => void;
+	resaltar?: (zona?: string) => void;
+	abrirTexto?: (t: { id: string; titulo: string; subtitulo: string; markdown: string }) => boolean;
+	textoAbierto?: () => string | undefined;
+	contexto?: (ctx: Ctx) => Promise<void>;
+	arranque?: (ctx: Ctx, usos: Map<string, number>) => string;
+	lugar?: () => { lugar: string; diferidas: string[] } | undefined;
+	abrirCambio?: (relativa: string) => boolean;
+	abrirDiferencia?: (d: {
+		relativa: string;
+		letra: "M" | "A" | "D" | "U" | "R";
+		mas?: number;
+		menos?: number;
+		titulo: string;
+		obtener: () => Promise<string | undefined>;
+	}) => boolean;
+	deshacer?: (ctx: Ctx) => Promise<void>;
+	puntos?: (ctx: Ctx) => Promise<void>;
+	avisar?: (tipo: "termino" | "error" | "pregunta" | "contexto" | "sesion") => void;
+	menuAvisos?: (ctx: Ctx) => Promise<void>;
+	atendiendoPedido?: () => boolean;
+	sesion?: { yo(): Sesion; datos(d: DatosSesion): void };
+	proposito?: (ctx: Ctx) => Promise<void>;
+	ponerProposito?: (proyecto?: string, proposito?: string, rama?: { nombre: string; carpeta: string; padre?: number }) => void;
+	asociacion?: () => { proyecto: string; proposito?: string; rama?: { nombre: string; carpeta: string; padre?: number } } | undefined;
+	prepararRama?: (proyecto: string, proposito: string, cwd: string) => Promise<{ rama: string; carpeta: string }>;
+	recibirUnion?: (proyecto?: string) => void;
+	recibirDecision?: (accion: "cerrar" | "seguir" | "rechazo", texto: string) => void;
+	carpetaProyectos?: () => string;
+	elegirCarpetaProyectos?: (ctx: Ctx) => Promise<void>;
+	procesoMenu?: (id: number) => Promise<void>;
+	grabarReceta?: (proyecto: string) => Promise<void>;
+	reparto?: {
+		vista(cwd: string): VistaReparto | undefined;
+		paso(puesto: string, i: number): Promise<void>;
+		agregar(puesto: string): Promise<void>;
+		tope(puesto: string): Promise<void>;
+		sinFila(puesto: string): Promise<void>;
+		menu(): Promise<void>;
+		principal(): Promise<void>;
+		postulante(modelo: string): Promise<void>;
+		nombre(cwd: string): string | undefined;
+	};
+	etapa?: () => string | undefined;
+	riesgoFijado?: () => string | undefined;
+	memoria?: {
+		vista(): VistaMemoria;
+		recargar(): void;
+		ver(id: number): void;
+		buscar(): void;
+		quitarBusqueda(): void;
+		wiki(p: Pagina): void;
+		pregunta(h: Hueco): void;
+		nota(n: Nota): void;
+		anotarPregunta(): void;
+		dejarNota(): void;
+		acompanar(): void;
+		sobreTi(): void;
+	};
+	decisiones?: {
+		lista(): { decision: Decision; deEsta: boolean }[];
+		responder(d: Decision): void;
+	};
+	medir?: (modelo: string, o: OpcionesMedir) => Promise<Medicion>;
+	cuentas?: () => Promise<void>;
+	quitarConexion?: (ctx: Ctx, servidor: string) => Promise<boolean>;
+	btw?: (ctx: Ctx) => Promise<void>;
+	unirRama?: (rama: string) => Promise<boolean>;
+	unirRamaDeProposito?: (rama: string) => Promise<boolean>;
+	confirmar?: (ctx: unknown, titulo: string, mensaje: string, textos?: { si?: string; no?: string; marcarNo?: boolean }) => Promise<boolean>;
+};
+
+const ESPACIO = Symbol.for("organizacion-agentica.acciones");
+const global = globalThis as typeof globalThis & { [ESPACIO]?: Acciones };
+
+export function acciones(): Acciones {
+	return (global[ESPACIO] ??= {});
+}

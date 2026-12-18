@@ -1,0 +1,22 @@
+{
+  "name": "nzc-shell",
+  "version": "0.11.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NicolasZapataCastilla/nzc-shell.git"
+  },
+  "description": "Tu entorno agéntico para trabajar con IA, por talleres. Funciona sobre Pi. Versión preliminar.",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  }
+}

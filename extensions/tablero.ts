@@ -1,0 +1,978 @@
+import { unaVez } from "../lib/una-vez.ts";
+import { type ExtensionAPI, type ExtensionCommandContext, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
+import { anotarUbicacion, carpetaDelProyectoDe, detectarMudanza, type Mudanza, ramaReubicada, repararMudanza } from "../lib/mudanza.ts";
+import { agregarEspacio, borrarOrigenSiVacio, darDeAlta, darDeAltaEnSitio, discosDelEquipo, esCarpetaProtegida, escribirSesionEn, espaciosDeProyectos, MOTIVO_REPO_AJENO, motivoParaNoSerTrabajo, parteValida, PEDIDO_DE_MAPA, ponerReciente } from "../lib/espacios.ts";
+import { Text } from "@earendil-works/pi-tui";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { lanzarSuelto } from "../lib/lanzar.ts";
+import { agregarParte, conectarParte, parteDeLaCarpeta, partesDeLaFicha, partesEnElDisco, perfilesDelCatalogo } from "../lib/partes.ts";
+import { carpetaComun } from "../lib/comun.ts";
+import { listarHuecos } from "../memoriam/pi/wiki/huecos.ts";
+import { acciones } from "../lib/acciones.ts";
+import { nombreDeCarpeta } from "../lib/puntos.ts";
+import { resultadoTrasUnir } from "../lib/resultado.ts";
+import { confirmar, elegirConMouse, pedirTexto } from "../lib/selector.ts";
+import {
+	abrirRama,
+	cambiosDeRama,
+	diferenciaEnRama,
+	elegirRaiz,
+	asegurarNota,
+	guardarRama,
+	limpiarRamas,
+	parteDeCarpeta,
+	parteDeProposito,
+	ponerUnion,
+	raizElegida,
+	ramaDe,
+	unirRama,
+	motivoDeUnionFallida,
+	buscarProyecto,
+	buscarProposito,
+	proyectoDeCarpeta,
+	cambiarEstado,
+	proyectoEnMarkdown,
+	proyectoEnTexto,
+	crearProposito,
+	ESTADOS,
+	AL_TERMINAR_PROPOSITO,
+	asignarProposito,
+	GLIFO_ESTADO,
+	ocupadoPor,
+	lineaProposito,
+	listarProyectos,
+	listarPropositos,
+	raizProyectos,
+	resumenProyecto,
+	TEXTO_ESTADO,
+	type Proyecto,
+	esDeUnSoloTrabajo,
+	type EstadoProposito,
+	type Proposito,
+} from "../lib/proyectos.ts";
+import { enviarCarta, guardarDetalles, leerDetalles, leerSesiones, tomarHerencia, type Detalles } from "../lib/sesiones.ts";
+import { enEspanol } from "../lib/herramientas.ts";
+import { frenoDelCierre } from "../lib/guarda-plan.ts";
+import { hostname, userInfo } from "node:os";
+import { vivo } from "../lib/procesos.ts";
+import type { Asignado } from "../lib/proyectos.ts";
+
+function yoEnElTablero(): Asignado {
+	let persona = "";
+	try {
+		persona = userInfo().username;
+	} catch {
+		persona = "";
+	}
+	const numero = acciones().sesion?.yo().numero;
+	return { quien: [persona || "Persona", numero ? `sesión ${numero}` : ""].filter(Boolean).join(" · "), equipo: hostname(), pid: process.pid, desde: Date.now() };
+}
+
+const TIPO_PROPOSITO = "oa-proposito";
+const VOLVER = "‹ Volver";
+type ConVolver = "volver";
+const MAX_RESPUESTA = 1200;
+const REGLAS_AVANCE = [
+	"<avance>",
+	"A person supervises this session from a board that shows, in plain words, what you are doing. Keep it current with the avance tool:",
+	"- Before your first other tool call in a request, call avance once with what you are about to do (ahora).",
+	"- Call it again when the focus of your work changes, or when you reach a result or decision worth recording (logrado), and say what remains or what you need from the user (falta).",
+	"- Write it in the user's language, for a non-technical person, about the goal (what is being searched, decided or built), never naming tools or commands.",
+	"- Answers that need no tools do not need it.",
+	"</avance>",
+].join("\n");
+
+const PARAMETROS = {
+	type: "object",
+	additionalProperties: false,
+	required: ["ahora"],
+	properties: {
+		ahora: {
+			type: "string",
+			description:
+				"What you are doing now, one short sentence in the user's language, written for a non-technical person and about the goal, never about the tool (e.g. 'Buscando el stack tecnológico para la página web', not 'usando grep').",
+		},
+		logrado: { type: "string", description: "A result or decision just reached, if any (one sentence)." },
+		falta: { type: "string", description: "What remains, or what you need from the user, if any (one sentence). Empty string clears it." },
+	},
+};
+type Params = { ahora: string; logrado?: string; falta?: string };
+
+const REGLAS_PROYECTOS = [
+	"<proyectos>",
+	"Sessions start without a project: questions and loose tasks need none. Use the proyectos tool (it manages projects) only when the work is for a project (the user says so, or a request from another session names one):",
+	"- First check the list (listar); link to the existing project and purpose when they match, even if spelled differently. A new purpose needs crear=true. New projects are created only by the person (👤 menu, ＋ Crear proyecto), which gives them their code: never invent one.",
+	"- A project is linked first; the purpose (what this session is for) comes after, inside that project.",
+	"- Before working on a purpose, read the project's other purposes (ver): their results and material are the input left by other environments.",
+	"- A project's folder only groups its numbered parts, each with its own Git. Work and leave the material inside the part where this session is. When the purpose is done, mark it culminado with resultado: what was done and where the material is.",
+	"- Never change another purpose's state; only this session's.",
+	"- A session opened for a project's purpose from another session works on its own branch of that part's Git, in <part>\\worktrees\\<purpose>: it edits the original files there (never copies) and, when done, asks for the union with pedir_union. A person always decides the union; never merge, copy back or mark culminado yourself.",
+	"</proyectos>",
+].join("\n");
+const BLOQUE_ACTUAL = /\n*<proyecto_actual>[\s\S]*?<\/proyecto_actual>/;
+
+const PARAMETROS_PROYECTOS = {
+	type: "object",
+	additionalProperties: false,
+	required: ["accion"],
+	properties: {
+		accion: { type: "string", enum: ["listar", "ver", "asociar", "estado", "pedir_union"], description: "What to do (see the tool description)." },
+		proyecto: { type: "string", description: "For ver and asociar: the project's name." },
+		proposito: { type: "string", description: "For asociar: the purpose's name inside that project, a few words." },
+		crear: { type: "boolean", description: "For asociar: true to create the purpose when it does not exist yet. Only after checking the list. Projects are never created with this tool." },
+		estado: { type: "string", enum: ["sin_iniciar", "en_proceso", "culminado"], description: "For estado: the new state of this session's purpose." },
+		resultado: { type: "string", description: "For estado (required for culminado) and pedir_union (required): what was done and where the material is, in plain words for the next environment and for the person who approves (a non-technical person): no commit hashes or Git jargon, and file paths in the part's main folder, not the branch folder." },
+	},
+} as const;
+type ParamsProyectos = { accion: "listar" | "ver" | "asociar" | "estado" | "pedir_union"; proyecto?: string; proposito?: string; crear?: boolean; estado?: EstadoProposito; resultado?: string };
+
+export default function tablero(pi: ExtensionAPI): void {
+	if (process.env.GENTLE_PI_AGENTS_CHILD === "1") return;
+	acciones().confirmar = (ctx, titulo, mensaje, textos) => confirmar(ctx as ExtensionContext, titulo, mensaje, textos);
+	let detalles: Detalles = { logrados: [] };
+	let ultimoTexto = "";
+	let avanceEsteTurno = false;
+
+	const guardar = () => guardarDetalles(detalles);
+	const ponerActividad = (texto: string | undefined) => acciones().sesion?.datos({ actividad: texto });
+
+	type EnRama = { nombre: string; carpeta: string; padre?: number };
+	let actual: { proyecto: Proyecto; proposito?: Proposito; rama?: EnRama } | undefined;
+	let ctxActual: ExtensionContext | undefined;
+	pi.on("session_shutdown", () => {
+		ctxActual = undefined;
+	});
+
+	const carpetaDeTrabajo = () => (actual ? (actual.rama?.carpeta ?? ctxActual?.cwd ?? actual.proyecto.carpeta) : undefined);
+	const publicar = () => {
+		acciones().sesion?.datos({
+			proyecto: actual?.proyecto.nombre,
+			proposito: actual?.proposito?.nombre,
+			parte: actual && actual.proyecto.modo !== "unico" && !esDeUnSoloTrabajo(actual.proyecto.carpeta) ? parteDeLaCarpeta(actual.proyecto.carpeta, carpetaDeTrabajo() ?? "") : undefined,
+			estadoProposito: actual?.proposito ? TEXTO_ESTADO[actual.proposito.estado] + (actual.proposito.union ? ", pide unir" : "") : undefined,
+			carpetaProposito: carpetaDeTrabajo(),
+		});
+		acciones().redibujarPanel?.();
+		try {
+			if (actual && acciones().textoAbierto?.() === `proyecto:${actual.proyecto.id}`) mostrarProyecto(actual.proyecto, actual.proposito?.id);
+		} catch {
+		}
+	};
+	const mostrarProyecto = (c: Proyecto, propositoActual?: string) =>
+		acciones().abrirTexto?.({
+			id: `proyecto:${c.id}`,
+			titulo: `PROYECTO: ${c.nombre.toUpperCase()}`,
+			subtitulo: resumenProyecto(c),
+			markdown: proyectoEnMarkdown(c, propositoActual),
+		}) ?? false;
+	const mostrarHuecos = (c: Proyecto) => {
+		const { abiertos, resueltos } = listarHuecos(carpetaComun(c.carpeta));
+		const fila = (h: { id: string; linea: string }) => `* **${h.id}** ${h.linea.replace(/^\* \[H\d+\] /, "")}`;
+		const markdown = [
+			"**Abiertas** (responder en la próxima oportunidad):",
+			abiertos.length ? abiertos.map(fila).join("\n") : "_No hay preguntas abiertas._",
+			"**Resueltas:**",
+			resueltos.length ? resueltos.slice(0, 20).map(fila).join("\n") : "_Todavía ninguna._",
+		].join("\n\n");
+		return acciones().abrirTexto?.({ id: `huecos:${c.id}`, titulo: `PREGUNTAS ABIERTAS: ${c.nombre.toUpperCase()}`, subtitulo: "lo que apareció trabajando y falta saber", markdown }) ?? false;
+	};
+	const refrescarVistas = () => {
+		try {
+			if (!actual) return;
+			const abierto = acciones().textoAbierto?.();
+			if (abierto === `huecos:${actual.proyecto.id}`) mostrarHuecos(actual.proyecto);
+			else if (abierto === `proyecto:${actual.proyecto.id}`) mostrarProyecto(actual.proyecto, actual.proposito?.id);
+		} catch {
+		}
+	};
+	const refrescar = () => {
+		if (!actual) return;
+		const c = buscarProyecto(actual.proyecto.nombre);
+		if (!c) return;
+		actual = { ...actual, proyecto: c, proposito: actual.proposito ? (buscarProposito(c, actual.proposito.id) ?? actual.proposito) : undefined };
+		publicar();
+	};
+	const asociar = (proyecto: Proyecto | undefined, proposito?: Proposito, guardarEnConversacion = true, rama?: EnRama) => {
+		if (proposito?.estado === "en_proceso" && !(guardarEnConversacion === false && ocupadoPor(proposito, yoEnElTablero(), vivo))) {
+			try {
+				proposito = asignarProposito(proposito, yoEnElTablero());
+			} catch {
+			}
+		}
+		actual = proyecto ? { proyecto, proposito, rama: proposito ? rama : undefined } : undefined;
+		if (proposito && !actual?.rama) {
+			try {
+				asegurarNota(proposito, ctxActual?.cwd ?? process.cwd());
+			} catch {
+			}
+		}
+		publicar();
+		const nombre = [proyecto?.nombre, proposito?.nombre].filter(Boolean).join(" · ");
+		if (nombre && (guardarEnConversacion || !ctxActual?.sessionManager.getSessionName?.()?.trim())) pi.setSessionName(nombre);
+		if (guardarEnConversacion) pi.appendEntry(TIPO_PROPOSITO, { proyecto: proyecto?.nombre ?? "", proposito: proposito?.nombre ?? "", rama: actual?.rama });
+	};
+	const asociarPorNombre = (proyecto?: string, proposito?: string, guardarEnConversacion = true, rama?: EnRama) => {
+		if (!proyecto?.trim()) return asociar(undefined, undefined, guardarEnConversacion);
+		const c = buscarProyecto(proyecto);
+		if (!c) return asociar(undefined, undefined, guardarEnConversacion);
+		let p = proposito?.trim() ? crearProposito(c, proposito).proposito : undefined;
+		const enRama = rama && (existsSync(rama.carpeta) ? rama : ramaReubicada(rama, ctxActual?.cwd ?? process.cwd()));
+		if (p?.estado === "culminado" && !enRama) p = undefined;
+		asociar(c, p, guardarEnConversacion, enRama);
+	};
+	const soltarSiCulminado = (q: Proposito) => {
+		if (!actual) return;
+		if (q.estado === "culminado" && !actual.rama) asociar(actual.proyecto, undefined);
+		else {
+			actual.proposito = q;
+			publicar();
+		}
+	};
+	acciones().asociacion = () => (actual ? { proyecto: actual.proyecto.nombre, proposito: actual.proposito?.nombre, rama: actual.rama } : undefined);
+	let arranco = false;
+	let llegoDeOtra = false;
+	acciones().ponerProposito = (proyecto, proposito, rama) => {
+		try {
+			asociarPorNombre(proyecto, proposito, true, rama);
+			if (!arranco) llegoDeOtra = true;
+		} catch {
+		}
+	};
+	acciones().prepararRama = async (proyecto, proposito, cwd) => {
+		const c = buscarProyecto(proyecto);
+		if (!c) throw new Error(`No existe el proyecto "${proyecto}". Los proyectos nuevos se crean con 👤 → ＋ Crear proyecto.`);
+		const parte = await parteDeCarpeta(c, cwd);
+		const p = crearProposito(c, proposito).proposito;
+		const r = await abrirRama(parte, p);
+		return { rama: r.rama, carpeta: r.carpeta };
+	};
+
+	const pendientesDeUnion = (c: Proyecto) => listarPropositos(c).filter((p) => p.union);
+
+	const verCambios = async (ctx: ExtensionContext, c: Proyecto, p: Proposito) => {
+		const parte = parteDeProposito(p);
+		const { base, archivos } = await cambiosDeRama(parte, p.union!.rama);
+		if (!archivos.length) return ctx.ui.notify("La rama no trae cambios frente a la carpeta principal.", "info");
+		const LETRA: Record<string, "M" | "A" | "D"> = { M: "M", A: "A", D: "D" };
+		const filas = archivos.map((a) => `${a.estado === "A" ? "nuevo" : a.estado === "D" ? "borrado" : "cambiado"}  ${a.ruta}  +${a.mas} −${a.menos}`);
+		const elegido = await elegirConMouse(ctx, `Lo que cambia "${p.nombre}"`, filas, undefined, ancho(p.nombre, filas));
+		if (elegido === undefined) return;
+		const a = archivos[filas.indexOf(elegido)]!;
+		const ok = acciones().abrirDiferencia?.({
+			relativa: a.ruta,
+			letra: LETRA[a.estado] ?? "M",
+			mas: a.mas,
+			menos: a.menos,
+			titulo: `${c.nombre} · ${p.nombre}`,
+			obtener: () => diferenciaEnRama(parte, base, p.union!.rama, a.ruta),
+		});
+		if (!ok) ctx.ui.notify((await diferenciaEnRama(parte, base, p.union!.rama, a.ruta)) ?? "Sin diferencias.", "info");
+	};
+
+	const avisarA = (pid: number, accion: "cerrar" | "seguir" | "rechazo", texto: string, c: Proyecto, p: Proposito) => {
+		const propia = acciones().sesion?.yo();
+		try {
+			enviarCarta(pid, { id: randomUUID(), tipo: "decision", accion, de: { pid: process.pid, numero: propia?.numero ?? 0, nombre: propia?.nombre ?? "" }, texto, proyecto: c.nombre, proposito: p.nombre });
+		} catch {
+		}
+	};
+
+	let decidiendo = false;
+	const decidirUnion = async (ctx: ExtensionContext, c: Proyecto, p: Proposito, conVolver = false): Promise<void | ConVolver> => {
+		if (!p.union) return;
+		const VER = "Ver los cambios";
+		const CULMINAR = "Unir y dar por culminado";
+		const SEGUIR = "Unir y seguir trabajando";
+		const RECHAZAR = "Rechazar";
+		for (;;) {
+			const { archivos } = await cambiosDeRama(parteDeProposito(p), p.union.rama);
+			const titulo = `${c.nombre} · ${p.nombre} pide unir: ${p.union.resumen}`;
+			const opciones = [...(conVolver ? [VOLVER] : []), `${VER} (${archivos.length} ${archivos.length === 1 ? "archivo" : "archivos"})`, CULMINAR, SEGUIR, RECHAZAR];
+			const elegido = await elegirConMouse(ctx, titulo, opciones, undefined, ancho(titulo, opciones));
+			if (elegido === undefined) return ctx.ui.notify(`El pedido de unión de "${p.nombre}" queda esperando: decídelo en la pestaña PR, con clic en su rama y en [ Unir a main ].`, "info");
+			if (elegido === VOLVER) return "volver";
+			if (elegido.startsWith(VER)) {
+				await verCambios(ctx, c, p);
+				continue;
+			}
+			const union = p.union;
+			if (elegido === RECHAZAR) {
+				const motivo = await pedirTexto(ctx, "¿Por qué no se une? (lo lee la sesión que lo pidió)");
+				if (motivo === undefined) continue;
+				ponerUnion(p, undefined);
+				avisarA(union.pid, "rechazo", motivo.trim() || "La persona no aprobó la unión.", c, p);
+				ctx.ui.notify(`No se unió "${p.nombre}".`, "info");
+				refrescar();
+				return;
+			}
+			const cerrar = elegido === CULMINAR;
+			const r = await unirRama(parteDeProposito(p), union.rama, p.nombre, cerrar);
+			if (!r.ok) {
+				const { paraLaRama, paraTi } = motivoDeUnionFallida(r, p.nombre);
+				if (paraLaRama) {
+					ponerUnion(p, undefined);
+					avisarA(union.pid, "rechazo", paraLaRama, c, p);
+				}
+				ctx.ui.notify(paraTi, "warning");
+				refrescar();
+				return;
+			}
+			let q = ponerUnion(p, undefined);
+			if (cerrar) {
+			const resumen = resultadoTrasUnir(union.resumen, parteDeProposito(p), nombreDeCarpeta(p.nombre));
+			q = cambiarEstado(q, "culminado", `${resumen} (unido a la carpeta principal)`, ctx.cwd);
+				avisarA(union.pid, "cerrar", "La persona aprobó la unión y dio el propósito por culminado.", c, q);
+				ctx.ui.notify(`Unido: "${p.nombre}" quedó culminado. Su carpeta aparte y su rama se borran${r.pendiente ? " al cerrarse su pestaña (se cierra sola)" : ""}.`, "info");
+				if (r.pendiente) {
+					let vueltas = 0;
+					const reloj = setInterval(() => {
+						void limpiarRamas(c).then((quedan) => {
+							if (!quedan.length || ++vueltas > 36) clearInterval(reloj);
+						}).catch(() => clearInterval(reloj));
+					}, 5000);
+					reloj.unref();
+				}
+			} else {
+				avisarA(union.pid, "seguir", "La persona aprobó la unión; el propósito sigue abierto.", c, q);
+				ctx.ui.notify(`Unido: los cambios de "${p.nombre}" ya están en la carpeta principal; el propósito sigue abierto.`, "info");
+			}
+			refrescar();
+			return;
+		}
+	};
+	const revisarUniones = async (ctx: ExtensionContext, c: Proyecto, conVolver = false): Promise<void | ConVolver> => {
+		if (decidiendo) return;
+		decidiendo = true;
+		try {
+			for (const p of pendientesDeUnion(c)) if ((await decidirUnion(ctx, c, p, conVolver)) === "volver") return "volver";
+		} catch (e) {
+			ctx.ui.notify(`No se pudo revisar el pedido de unión: ${(e as Error).message}`, "error");
+		} finally {
+			decidiendo = false;
+		}
+	};
+	acciones().unirRamaDeProposito = async (rama) => {
+		const ctx = ctxActual;
+		const c = actual?.proyecto ?? (ctx ? proyectoDeCarpeta(ctx.cwd) : undefined);
+		const p = c ? listarPropositos(c).find((x) => ramaDe(x) === rama) : undefined;
+		if (!c || !p || !ctx) return false;
+		if (!p.union) {
+			ctx.ui.notify(`La rama de "${p.nombre}" es de un propósito: se une cuando su pestaña pide la unión, y decides en la ventana que avisa. Si su pestaña ya no está, ábrela desde RAMAS (Abrir su pestaña) y pídele que pida la unión.`, "info");
+			return true;
+		}
+		if (decidiendo) return true;
+		decidiendo = true;
+		try {
+			await decidirUnion(ctx, c, p);
+		} catch (e) {
+			ctx.ui.notify(`No se pudo revisar el pedido de unión: ${(e as Error).message}`, "error");
+		} finally {
+			decidiendo = false;
+		}
+		return true;
+	};
+	acciones().recibirUnion = (proyecto) => {
+		acciones().avisar?.("pregunta");
+		const c = proyecto ? buscarProyecto(proyecto) : undefined;
+		if (c && ctxActual) void revisarUniones(ctxActual, c);
+	};
+	acciones().recibirDecision = (accion, texto) => {
+		const ctx = ctxActual;
+		refrescar();
+		if (accion === "rechazo") {
+			acciones().avisar?.("sesion");
+			pi.sendUserMessage(`⛔ La unión de tu trabajo no se aprobó: ${texto}\n\nCorrige lo necesario en esta carpeta y vuelve a pedir la unión con la herramienta proyectos (pedir_union).`, ctx && !ctx.isIdle() ? { deliverAs: "followUp" } : undefined);
+			return;
+		}
+		if (accion === "seguir") return ctx?.ui.notify("La persona unió tu trabajo con la carpeta principal; el propósito sigue abierto.", "info");
+		ctx?.ui.notify("Propósito culminado y unido. Esta sesión se cierra en unos segundos y su carpeta aparte se borra.", "info");
+		const cerrarCuandoLibre = (intentos = 0) =>
+			setTimeout(() => {
+				if (ctx && !ctx.isIdle() && intentos < 120) return cerrarCuandoLibre(intentos + 1);
+				ctx?.shutdown();
+			}, 4000);
+		cerrarCuandoLibre();
+	};
+
+	const NUEVO_PROYECTO = "＋ Crear proyecto";
+	const NUEVO_PROPOSITO = "＋ Crear propósito nuevo";
+	const SIN_PROPOSITO = "Por ahora sin propósito";
+	const ancho = (titulo: string, opciones: string[]) => ({ ancho: Math.min(90, Math.max(46, titulo.length + 6, ...opciones.map((o) => o.length + 8))) });
+
+	const OTRA_RUTA = "✎ Escribir otra carpeta…";
+	const OTRO_ESPACIO = "＋ Agregar otro espacio de proyectos";
+	const pedirEspacioNuevo = async (ctx: ExtensionContext): Promise<string | undefined> => {
+		const titulo = "¿En qué carpeta van los proyectos? (espacio de proyectos)";
+		const opciones = [...discosDelEquipo().map((d) => `${d}Proyectos`), OTRA_RUTA];
+		const elegido = await elegirConMouse(ctx, titulo, opciones, opciones[0], { ...ancho(titulo, opciones), detalle: ["La carpeta se crea si no existe. Se pueden sumar más espacios después."] });
+		if (elegido === undefined) return undefined;
+		const ruta = elegido === OTRA_RUTA ? await pedirTexto(ctx, titulo, `Por ejemplo: ${opciones[0]}`) : elegido;
+		if (!ruta?.trim()) return undefined;
+		return agregarEspacio(ruta);
+	};
+	const elegirEspacio = async (ctx: ExtensionContext): Promise<string | undefined> => {
+		const espacios = espaciosDeProyectos();
+		if (!espacios.length) return pedirEspacioNuevo(ctx);
+		if (espacios.length === 1) return espacios[0];
+		const titulo = "¿En qué espacio va el proyecto?";
+		const filas = espacios.map((r) => `${basename(r) || r}  ·  ${dirname(r)}`);
+		const opciones = [...filas, OTRO_ESPACIO];
+		const elegido = await elegirConMouse(ctx, titulo, opciones, filas[0], ancho(titulo, opciones));
+		if (elegido === undefined) return undefined;
+		return elegido === OTRO_ESPACIO ? pedirEspacioNuevo(ctx) : espacios[filas.indexOf(elegido)];
+	};
+
+	const pedirDato = async (ctx: ExtensionContext, titulo: string, ayuda: string, validar?: (t: string) => string | undefined): Promise<string | undefined> => {
+		for (;;) {
+			const texto = await pedirTexto(ctx, titulo, ayuda);
+			if (texto === undefined) return undefined;
+			const error = validar?.(texto);
+			if (!error) return texto.trim();
+			ctx.ui.notify(error, "warning");
+		}
+	};
+
+	const PARA_UN_TRABAJO = "Para un solo trabajo";
+	const PARA_PARTES = "Para un proyecto grande con partes";
+	const OTRO_NOMBRE = "✎ Otro nombre (escribirlo)";
+	const elegirParteNueva = async (ctx: ExtensionContext, usadas: string[]): Promise<{ nombre: string; perfil?: string } | undefined> => {
+		const usada = (n: string) => usadas.some((u) => u.toLowerCase() === n.trim().toLowerCase());
+		const libres = perfilesDelCatalogo().filter((p) => !usada(p.nombre));
+		if (libres.length) {
+			const titulo = "¿Qué perfil trabaja en esta parte?";
+			const opciones = [...libres.map((p) => p.nombre), OTRO_NOMBRE];
+			const elegido = await elegirConMouse(ctx, titulo, opciones, opciones[0], { ...ancho(titulo, opciones), detalle: ["La carpeta de la parte toma el nombre del perfil, y ese nombre no se cambia después."] });
+			if (elegido === undefined) return undefined;
+			if (elegido !== OTRO_NOMBRE) return { nombre: elegido, perfil: elegido };
+		}
+		for (;;) {
+			const nombre = await pedirDato(ctx, "Nombre de la parte (lo que se trabaja en ella)", "obligatorio", (t) =>
+				!parteValida(t) ? 'Ese nombre no sirve para una carpeta (no puede ir vacío, llevar \\ / : * ? " < > | ni ser "0_Memoria").' : usada(t) ? "Ya hay una parte con ese nombre." : undefined,
+			);
+			if (nombre === undefined) return undefined;
+			if (await confirmar(ctx, "Crear la parte", `La parte se llamará "${nombre}". Ese nombre no se cambia después.`, { si: "Sí, crearla", no: "Cambiar el nombre" })) return { nombre };
+		}
+	};
+	const NINGUNA = "Ninguna: trabaja por su cuenta";
+	const LISTO = "Listo";
+	const DE_CERO = "Quitar todas y marcar de nuevo";
+	const elegirConexiones = async (ctx: ExtensionContext, nombre: string, otras: string[], deAntes: string[] = []): Promise<string[] | undefined> => {
+		let elegidas = deAntes.filter((o) => otras.includes(o));
+		const conAntes = elegidas.length > 0;
+		for (;;) {
+			const faltan = otras.filter((o) => !elegidas.includes(o));
+			const deCero = conAntes && elegidas.length > 0;
+			if (!faltan.length && !deCero) break;
+			const titulo = elegidas.length ? `"${nombre}" recibe el resultado de ${elegidas.join(", ")}. ¿De otra más?` : `¿De qué parte recibe el resultado "${nombre}"?`;
+			const opciones = [elegidas.length ? LISTO : NINGUNA, ...faltan, ...(deCero ? [DE_CERO] : [])];
+			const detalle = ["Solo se conecta lo que marques: ninguna parte se conecta sola por el orden.", ...(deCero ? ["Listo deja las conexiones como se ven arriba."] : [])];
+			const elegido = await elegirConMouse(ctx, titulo, opciones, opciones[0], { ...ancho(titulo, opciones), detalle });
+			if (elegido === undefined) return undefined;
+			if (elegido === LISTO || elegido === NINGUNA) break;
+			if (elegido === DE_CERO) elegidas = [];
+			else elegidas.push(elegido);
+		}
+		return elegidas;
+	};
+	const agregarParteDesdeElMenu = async (ctx: ExtensionContext, c: Proyecto): Promise<void> => {
+		const existentes = partesEnElDisco(c.carpeta);
+		const nueva = await elegirParteNueva(ctx, existentes);
+		if (!nueva) return;
+		const recibeDe = await elegirConexiones(ctx, nueva.nombre, existentes);
+		if (recibeDe === undefined) return;
+		let ruta: string;
+		try {
+			ruta = await agregarParte(c.carpeta, { ...nueva, recibeDe });
+		} catch (e) {
+			return ctx.ui.notify((e as Error).message, "warning");
+		}
+		refrescarVistas();
+		const pasar = await confirmar(ctx, "Parte creada", `"${nueva.nombre}" ya está en ${c.nombre}. ¿Pasas esta pestaña a trabajar ahí?`, { si: "Sí, pasar", no: "Quedarme aquí" });
+		if (!pasar) return ctx.ui.notify(`Parte "${nueva.nombre}" creada. Ábrela en una pestaña nueva cuando quieras.`, "info");
+		const paso = await pasarPestanaA(ctx, ruta, c.nombre, `Parte "${nueva.nombre}" creada.`);
+		if (paso !== "ok") ctx.ui.notify(`Parte "${nueva.nombre}" creada en ${ruta}: ábrela en una pestaña nueva.`, "info");
+	};
+	const conexionesDeLaParte = async (ctx: ExtensionContext, c: Proyecto, parte: string): Promise<void> => {
+		const otras = partesEnElDisco(c.carpeta).filter((p) => p !== parte);
+		const actuales = partesDeLaFicha(c.carpeta)[parte]?.recibeDe ?? [];
+		const recibeDe = await elegirConexiones(ctx, parte, otras, actuales);
+		if (recibeDe === undefined) return;
+		try {
+			conectarParte(c.carpeta, parte, recibeDe);
+		} catch (e) {
+			return ctx.ui.notify((e as Error).message, "warning");
+		}
+		ctx.ui.notify(recibeDe.length ? `Listo: "${parte}" recibe el resultado de ${recibeDe.join(", ")}.` : `Listo: "${parte}" trabaja por su cuenta.`, "info");
+	};
+	const irAOtraParte = async (ctx: ExtensionContext, c: Proyecto, parteActual: string | undefined): Promise<void | ConVolver> => {
+		const otras = partesEnElDisco(c.carpeta).filter((p) => p !== parteActual);
+		const titulo = "¿Qué parte abres en una pestaña nueva?";
+		const opciones = [VOLVER, ...otras];
+		const elegido = await elegirConMouse(ctx, titulo, opciones, undefined, { ...ancho(titulo, opciones), detalle: ["Se abre en otra pestaña, ya asociada al proyecto. Esta pestaña sigue aquí."] });
+		if (elegido === undefined) return;
+		if (elegido === VOLVER) return "volver";
+		const ruta = join(c.carpeta, elegido);
+		const r = await lanzarSuelto("wt.exe", ["-w", "0", "nt", "-p", "Organización agéntica", "-d", ruta]);
+		if (r.ok) ctx.ui.notify(`La parte "${elegido}" se abre en una pestaña nueva.`, "info");
+		else ctx.ui.notify(`No se pudo abrir la pestaña (${r.motivo}): ábrela en ${ruta}.`, "warning");
+	};
+
+	const altaDeProyecto = async (ctx: ExtensionContext): Promise<void> => {
+		const cancelado = () => ctx.ui.notify("No se creó el proyecto.", "info");
+		const motivo = await motivoParaNoSerTrabajo(ctx.cwd);
+		if (motivo === MOTIVO_REPO_AJENO) return ctx.ui.notify(`"${basename(ctx.cwd)}" todavía no puede ser un proyecto: ${motivo}. Después vuelve a crear el proyecto.`, "warning");
+		if (motivo && !esCarpetaProtegida(resolve(ctx.cwd))) {
+			ctx.ui.notify(`"${basename(ctx.cwd)}" no puede ser un proyecto de un solo trabajo: ${motivo}. Sigue como proyecto con partes, en tu carpeta de proyectos.`, "info");
+		}
+		if (!motivo) {
+			const titulo = "¿Para qué vas a usar esta carpeta?";
+			const opciones = [PARA_UN_TRABAJO, PARA_PARTES];
+			const detalle = [
+				`Un solo trabajo: "${basename(ctx.cwd)}" es tu proyecto. Ordénala como quieras; cualquier perfil trabaja en cualquier carpeta.`,
+				"Con partes: el proyecto va en tu carpeta de proyectos y cada parte es una carpeta con su perfil.",
+			];
+			const elegido = await elegirConMouse(ctx, titulo, opciones, opciones[0], { ...ancho(titulo, opciones), detalle });
+			if (elegido === undefined) return cancelado();
+			if (elegido === PARA_UN_TRABAJO) return altaEnSitio(ctx);
+		}
+		const espacio = await elegirEspacio(ctx);
+		if (!espacio) return cancelado();
+		const nombre = await pedirDato(ctx, "Proyecto nuevo: nombre", "obligatorio", (t) => (t.trim() ? undefined : "El proyecto necesita un nombre."));
+		if (nombre === undefined) return cancelado();
+		const primera = await elegirParteNueva(ctx, []);
+		if (!primera) return cancelado();
+		const alta = await darDeAlta({ nombre, parte: primera.nombre, perfil: primera.perfil, espacio });
+		const paso = await pasarPestanaA(ctx, alta.parte, alta.id, `Proyecto ${alta.id} creado.`);
+		if (paso === "sin-control") {
+			asociar(buscarProyecto(alta.id));
+			return ctx.ui.notify(`Proyecto ${alta.id} creado en ${alta.carpetaProyecto}. Abre una pestaña en ${alta.parte} para trabajar ahí.`, "info");
+		}
+		if (paso === "cancelado") ctx.ui.notify(`Proyecto ${alta.id} creado, pero la pestaña no pudo pasar a su carpeta: ábrela en ${alta.parte}.`, "warning");
+	};
+
+	const altaEnSitio = async (ctx: ExtensionContext): Promise<void> => {
+		let alta: Awaited<ReturnType<typeof darDeAltaEnSitio>>;
+		try {
+			alta = await darDeAltaEnSitio(ctx.cwd);
+		} catch (e) {
+			return ctx.ui.notify((e as Error).message, "warning");
+		}
+		const mapa = alta.teniaTrabajo ? PEDIDO_DE_MAPA : undefined;
+		const listo = `Listo: "${alta.id}" es tu proyecto. Su memoria va en 0_Memoria.${mapa ? " En el cuadro quedó el pedido para que el agente lea lo que ya tiene y deje su mapa en la wiki: envíalo con Enter cuando quieras, o bórralo." : ""}`;
+		const paso = await pasarPestanaA(ctx, alta.parte, alta.id, listo, mapa);
+		if (paso === "sin-control") {
+			asociar(buscarProyecto(alta.id));
+			if (mapa) ctx.ui.setEditorText(mapa);
+			return ctx.ui.notify(listo, "info");
+		}
+		if (paso === "cancelado") ctx.ui.notify(`"${alta.id}" ya es tu proyecto, pero la pestaña no pudo empezar su conversación: abre una nueva aquí.`, "warning");
+	};
+
+	const pasarPestanaA = async (ctx: ExtensionContext, parte: string, proyectoId: string, aviso: string, enElCuadro?: string): Promise<"ok" | "sin-control" | "cancelado"> => {
+		const cmd = ctx as unknown as ExtensionCommandContext;
+		if (typeof cmd.switchSession !== "function") return "sin-control";
+		const origen = ctx.cwd;
+		const archivo = escribirSesionEn(parte, [{ tipo: TIPO_PROPOSITO, datos: { proyecto: proyectoId, proposito: "" } }]);
+		ponerReciente(parte, origen);
+		await cmd.waitForIdle();
+		const despues: { nueva?: ExtensionContext; mensaje?: string } = {};
+		const r = await cmd.switchSession(archivo, {
+			withSession: async (nuevo) => {
+				try {
+					process.chdir(parte);
+				} catch {
+				}
+				const b = borrarOrigenSiVacio(origen);
+				const sobreOrigen = b === "borrada" ? ` La carpeta vacía de origen (${origen}) se borró.` : b === "al-cerrar" ? ` La carpeta vacía de origen (${origen}) se borra sola cuando cierres esta pestaña.` : "";
+				despues.nueva = nuevo as unknown as ExtensionContext;
+				despues.mensaje = `${aviso} Esta pestaña trabaja ahora en ${parte}.${sobreOrigen}`;
+			},
+		});
+		if (!r.cancelled && despues.nueva && despues.mensaje) despues.nueva.ui.notify(despues.mensaje, "info");
+		if (!r.cancelled && despues.nueva && enElCuadro) despues.nueva.ui.setEditorText(enElCuadro);
+		return r.cancelled ? "cancelado" : "ok";
+	};
+
+	const cambiarDeProposito = async (ctx: ExtensionContext): Promise<void | ConVolver> => {
+		if (!actual) return;
+		const proposito = await elegirProposito(ctx, actual.proyecto, true);
+		if (proposito === undefined) return;
+		if (proposito === "volver") return "volver";
+		asociar(actual.proyecto, proposito ?? undefined);
+		ctx.ui.notify(`Esta sesión trabaja para ${actual.proyecto.nombre}${proposito ? " · " + proposito.nombre : " (sin propósito)"}.`, "info");
+	};
+
+	const elegirProyecto = async (ctx: ExtensionContext): Promise<Proyecto | undefined> => {
+		const proyectos = listarProyectos();
+		const filas = proyectos.map((c) => `${c.nombre}  ·  ${resumenProyecto(c)}`);
+		const opciones = [NUEVO_PROYECTO, ...filas];
+		const titulo = proyectos.length ? "¿Para qué proyecto es esta sesión?" : "Todavía no hay proyectos: crea el primero";
+		const marcado = actual ? filas[proyectos.findIndex((c) => c.id === actual!.proyecto.id)] : undefined;
+		const elegido = await elegirConMouse(ctx, titulo, opciones, marcado, ancho(titulo, opciones));
+		if (elegido === undefined) return undefined;
+		if (elegido !== NUEVO_PROYECTO) return proyectos[filas.indexOf(elegido)];
+		await altaDeProyecto(ctx);
+		return undefined;
+	};
+
+	const elegirProposito = async (ctx: ExtensionContext, proyecto: Proyecto, conVolver = false): Promise<Proposito | null | undefined | ConVolver> => {
+		const propositos = listarPropositos(proyecto);
+		const filas = propositos.map(lineaProposito);
+		const opciones = [...(conVolver ? [VOLVER] : []), NUEVO_PROPOSITO, ...filas, SIN_PROPOSITO];
+		const titulo = `${proyecto.nombre}: ¿qué se busca en esta sesión?`;
+		const elegido = await elegirConMouse(ctx, titulo, opciones, undefined, ancho(titulo, opciones));
+		if (elegido === undefined) return undefined;
+		if (elegido === VOLVER) return "volver";
+		if (elegido === SIN_PROPOSITO) return null;
+		if (elegido !== NUEVO_PROPOSITO) return propositos[filas.indexOf(elegido)];
+		const nombre = await pedirTexto(ctx, `Propósito nuevo para ${proyecto.nombre}`, "En pocas palabras: qué se busca lograr");
+		if (!nombre?.trim()) return undefined;
+		const { proposito, nuevo } = crearProposito(proyecto, nombre);
+		if (!nuevo) ctx.ui.notify(`Ya existía el propósito "${proposito.nombre}": esta sesión se asocia a ese.`, "info");
+		return proposito;
+	};
+
+	const cambiarAsociacion = async (ctx: ExtensionContext) => {
+		const proyecto = await elegirProyecto(ctx);
+		if (!proyecto) return;
+		const proposito = await elegirProposito(ctx, proyecto);
+		if (proposito === undefined || proposito === "volver") return;
+		asociar(proyecto, proposito ?? undefined);
+		ctx.ui.notify(`Esta sesión trabaja para ${proyecto.nombre}${proposito ? " · " + proposito.nombre : ""}.`, "info");
+	};
+
+	const elegirEstado = async (ctx: ExtensionContext): Promise<void | ConVolver> => {
+		refrescar();
+		const p = actual?.proposito;
+		if (!actual || !p) return;
+		const filasEstado = ESTADOS.map((e) => `${GLIFO_ESTADO[e]} ${TEXTO_ESTADO[e]}${e === p.estado ? "  ← ahora" : ""}`);
+		const opciones = [VOLVER, ...filasEstado];
+		const elegido = await elegirConMouse(ctx, `Estado de "${p.nombre}"`, opciones, filasEstado[ESTADOS.indexOf(p.estado)], ancho(p.nombre, opciones));
+		if (elegido === undefined) return;
+		if (elegido === VOLVER) return "volver";
+		const estado = ESTADOS[filasEstado.indexOf(elegido)]!;
+		let resultado: string | undefined;
+		if (estado === "culminado") resultado = await pedirTexto(ctx, "¿Qué se logró y dónde quedó? (opcional: lo lee quien retome este tema)", p.resultado ? `Antes decía: «${p.resultado}»` : undefined);
+		const q = cambiarEstado(p, estado, resultado, ctx.cwd);
+		if (q.estado === "en_proceso" && actual) actual.proposito = asignarProposito(q, yoEnElTablero());
+		soltarSiCulminado(q);
+	};
+
+	const verProyecto = (ctx: ExtensionContext) => {
+		refrescar();
+		if (!actual) return;
+		if (!mostrarProyecto(actual.proyecto, actual.proposito?.id)) ctx.ui.notify(proyectoEnTexto(actual.proyecto), "info");
+	};
+
+	const menuProyecto = async (ctx: ExtensionContext) => {
+		try {
+			if (!actual) return await cambiarAsociacion(ctx);
+			refrescar();
+			const ESTADO = "Estado del propósito";
+			const VER = "Ver todo el proyecto (propósitos, estados y material)";
+			const CAMBIAR_PROPOSITO = "Cambiar de propósito";
+			const ELEGIR_PROPOSITO = "Elegir propósito";
+			const filaEstado = actual.proposito ? (!actual.rama ? `${ESTADO}  (${TEXTO_ESTADO[actual.proposito.estado]})` : undefined) : ELEGIR_PROPOSITO;
+			const AGREGAR_PARTE = "＋ Agregar parte";
+			const CONEXIONES = "Conexiones de esta parte (de qué partes recibe el resultado)";
+			const conPartes = !(actual.proyecto.modo === "unico" || esDeUnSoloTrabajo(actual.proyecto.carpeta));
+			const enLasPartes = conPartes ? partesEnElDisco(actual.proyecto.carpeta) : [];
+			const rel = relative(actual.proyecto.carpeta, ctx.cwd).split(/[\\/]/)[0];
+			const parteActual = enLasPartes.includes(rel) ? rel : undefined;
+			const IR_A_PARTE = "Ir a otra parte";
+			const hayOtra = enLasPartes.some((p) => p !== parteActual);
+			const opciones = [...(filaEstado ? [filaEstado] : []), ...(actual.proposito ? [CAMBIAR_PROPOSITO] : []), VER, ...(hayOtra ? [IR_A_PARTE] : []), ...(conPartes ? [AGREGAR_PARTE] : []), ...(parteActual && enLasPartes.length > 1 ? [CONEXIONES] : [])];
+			const titulo = [actual.proyecto.nombre, actual.proposito?.nombre].filter(Boolean).join(" · ");
+			for (;;) {
+				const elegido = await elegirConMouse(ctx, titulo, opciones, undefined, ancho(titulo, opciones));
+				if (elegido === undefined) return;
+				let r: void | ConVolver = undefined;
+				if (elegido === ELEGIR_PROPOSITO || elegido === CAMBIAR_PROPOSITO) r = await cambiarDeProposito(ctx);
+				else if (elegido === filaEstado) r = await elegirEstado(ctx);
+				else if (elegido === VER) verProyecto(ctx);
+				else if (elegido === IR_A_PARTE) r = await irAOtraParte(ctx, actual.proyecto, parteActual);
+				else if (elegido === AGREGAR_PARTE) await agregarParteDesdeElMenu(ctx, actual.proyecto);
+				else if (elegido === CONEXIONES && parteActual) await conexionesDeLaParte(ctx, actual.proyecto, parteActual);
+				if (r !== "volver") return;
+			}
+		} catch (e) {
+			ctx.ui.notify(`No se pudo leer o escribir la lista de proyectos (${raizProyectos()}): ${(e as Error).message}`, "error");
+		}
+	};
+	acciones().proposito = async (ctx) => menuProyecto(ctx as unknown as ExtensionContext);
+	acciones().carpetaProyectos = () => (process.env.OA_PROYECTOS?.trim() ? `${raizProyectos()} (variable OA_PROYECTOS)` : espaciosDeProyectos().join(" · ") || raizElegida());
+	acciones().elegirCarpetaProyectos = async (ctx) => {
+		const ruta = await pedirTexto(ctx, "Carpeta de un espacio de proyectos nuevo (la misma para todos los entornos)", `Ahora: ${raizElegida()}`);
+		if (!ruta?.trim()) return;
+		try {
+			const final = elegirRaiz(ruta);
+			ctx.ui.notify(`Espacio de proyectos sumado: ${final}. Los proyectos de los demás espacios siguen donde están.`, "info");
+		} catch (e) {
+			ctx.ui.notify(`No se pudo usar esa carpeta: ${(e as Error).message}`, "error");
+		}
+	};
+	pi.registerCommand("proyecto", {
+		description: "Asociar esta sesión a un proyecto y a un propósito, o ver y cambiar su estado",
+		handler: unaVez(async (_args, ctx) => menuProyecto(ctx as unknown as ExtensionContext)),
+	});
+
+	const ofrecerMudanza = async (ctx: ExtensionContext, carpetaProyecto: string, mudanza: Mudanza) => {
+		const como = mudanza.copia ? "Es una copia del proyecto que sigue en" : "Este proyecto estaba en";
+		const si = await confirmar(
+			ctx,
+			"El proyecto cambió de lugar",
+			`${como} ${mudanza.anterior}.\n¿Traigo su historial de chats, reparo sus ramas y lo dejo listo aquí?` +
+				(mudanza.copia ? " El original no se toca." : " Antes guardo una copia de seguridad de los chats."),
+			{ si: "Sí, traer y reparar", no: "Ahora no" },
+		);
+		if (!si) return ctx.ui.notify("Queda como está. Te lo vuelvo a ofrecer la próxima vez que abras este proyecto.", "info");
+		const r = repararMudanza(carpetaProyecto, mudanza, getAgentDir());
+		const partes = [
+			`${r.conversaciones} ${r.conversaciones === 1 ? "chat" : "chats"} ${mudanza.copia ? "copiado" : "traído"}${r.conversaciones === 1 ? "" : "s"}`,
+			`${r.ramas} ${r.ramas === 1 ? "rama reparada" : "ramas reparadas"}`,
+			`${r.propositos} ${r.propositos === 1 ? "propósito al día" : "propósitos al día"}`,
+		];
+		if (r.espacio) partes.push(`espacio sumado: ${r.espacio}`);
+		const respaldo = r.respaldo ? `\nCopia de seguridad de los chats: ${r.respaldo}` : "";
+		if (r.fallas.length) ctx.ui.notify(`Reparé lo que pude (${partes.join(", ")}). Quedó pendiente: ${r.fallas.join("; ")}.${respaldo}`, "warning");
+		else ctx.ui.notify(`Proyecto listo en su lugar nuevo: ${partes.join(", ")}.${respaldo}`, "info");
+		if (!actual) {
+			const c = proyectoDeCarpeta(ctx.cwd);
+			if (c) asociar(c, undefined, true);
+		}
+	};
+
+	pi.on("session_start", (_e, ctx) => {
+		ctxActual = ctx;
+		if (ctx.mode !== "tui") return;
+		detalles = leerDetalles(process.pid);
+		let guardado: { proyecto?: string; proposito?: string; rama?: EnRama } | undefined;
+		for (const e of ctx.sessionManager.getEntries()) {
+			const x = e as { type?: string; customType?: string; data?: { proyecto?: string; proposito?: string; rama?: EnRama } };
+			if (x.type === "custom" && x.customType === TIPO_PROPOSITO && x.data) guardado = x.data;
+		}
+		const deOtra = llegoDeOtra && actual;
+		arranco = true;
+		llegoDeOtra = false;
+		try {
+			if (guardado) asociarPorNombre(guardado.proyecto, guardado.proposito, false, guardado.rama);
+			else if (deOtra) asociar(deOtra.proyecto, deOtra.proposito, true, deOtra.rama);
+			else {
+				const h = tomarHerencia(ctx.cwd);
+				const porCarpeta = h ? undefined : proyectoDeCarpeta(ctx.cwd);
+				if (h) asociarPorNombre(h.proyecto, h.proposito, true, h.rama);
+				else if (porCarpeta) asociar(porCarpeta, undefined, true);
+				else asociar(undefined, undefined, false);
+			}
+		} catch {
+			asociar(undefined, undefined, false);
+		}
+		try {
+			const carpetaProyecto = carpetaDelProyectoDe(ctx.cwd);
+			const mudanza = carpetaProyecto ? detectarMudanza(carpetaProyecto) : undefined;
+			if (carpetaProyecto && mudanza) setTimeout(() => void ofrecerMudanza(ctx, carpetaProyecto, mudanza), 1500);
+			else if (carpetaProyecto) anotarUbicacion(carpetaProyecto);
+		} catch {
+		}
+		if (actual && !actual.rama) void limpiarRamas(actual.proyecto).catch(() => {});
+		if (actual && !actual.rama && pendientesDeUnion(actual.proyecto).length) {
+			const c = actual.proyecto;
+			setTimeout(() => void revisarUniones(ctx, c), 3000);
+		}
+	});
+
+	pi.registerTool({
+		name: "proyectos",
+		exposure: "deferred",
+		label: "Proyectos",
+		description: enEspanol("proyectos, propósitos, tablero",
+			"The shared list of projects and their purposes (common to every agentic environment on this machine). " +
+			"listar: all projects with their purposes and states. ver: one project with each purpose's state, result, folder and files. " +
+			"asociar: link this session to an existing project (and optionally an existing purpose); creating a new purpose needs crear=true. " +
+			"estado: change the state of this session's purpose (sin_iniciar, en_proceso, culminado) and record the result. " +
+			"pedir_union: in a session working on a branch, save the work and ask the person to merge it into the project's main folder (resultado says what changed)."),
+		promptSnippet: "Link this session to a project and purpose, read other purposes' results, and mark progress",
+		parameters: PARAMETROS_PROYECTOS,
+		executionMode: "sequential",
+		renderCall(args, theme) {
+			const p = args as ParamsProyectos;
+			const que = [p.accion, p.proyecto, p.proposito, p.estado].filter(Boolean).join(" · ");
+			return new Text(theme.fg("toolTitle", "◇ proyectos · ") + theme.fg("muted", que), 0, 0);
+		},
+		renderResult(resultado, opciones, theme) {
+			const texto = resultado.content.map((p) => (p.type === "text" ? p.text : "")).join("\n");
+			return new Text(opciones.expanded ? texto : theme.fg("muted", texto.split("\n")[0] ?? ""), 0, 0);
+		},
+		async execute(_id, params, _senal, _alActualizar, ctx) {
+			const p = params as ParamsProyectos;
+			const texto = (t: string) => ({ content: [{ type: "text" as const, text: t }], details: {} });
+			const nombres = () => listarProyectos().map((x) => x.nombre).join(", ") || "none";
+			try {
+				if (p.accion === "listar") {
+					const proyectos = listarProyectos();
+					if (!proyectos.length) return texto("There are no projects yet. New projects are created only by the person in the 👤 menu (＋ Crear proyecto).");
+					return texto(proyectos.map(proyectoEnTexto).join("\n\n"));
+				}
+				if (p.accion === "ver") {
+					const c = p.proyecto?.trim() ? buscarProyecto(p.proyecto) : actual?.proyecto;
+					if (!c) return texto(`No project named "${p.proyecto ?? ""}". Existing: ${nombres()}.`);
+					return texto(proyectoEnTexto(c));
+				}
+				if (p.accion === "asociar") {
+					if (!p.proyecto?.trim()) return texto("Missing proyecto.");
+					const c = buscarProyecto(p.proyecto);
+					if (!c) return texto(`No project named "${p.proyecto}". Existing: ${nombres()}. New projects are created only by the person in the 👤 menu (＋ Crear proyecto), which assigns their code: ask the user to create it there.`);
+					let prop: Proposito | undefined;
+					if (p.proposito?.trim()) {
+						prop = buscarProposito(c, p.proposito);
+						if (!prop) {
+							if (!p.crear) return texto(`Project "${c.nombre}" has no purpose named "${p.proposito}". Existing: ${listarPropositos(c).map(lineaProposito).join("; ") || "none"}. If it is really a new purpose, call again with crear=true.`);
+							prop = crearProposito(c, p.proposito).proposito;
+						}
+					}
+					const ocupado = prop ? ocupadoPor(prop, yoEnElTablero(), vivo) : undefined;
+					if (ocupado) return texto(`${ocupado}\n\n${proyectoEnTexto(c)}`);
+					if (prop?.estado === "sin_iniciar") prop = cambiarEstado(prop, "en_proceso", undefined, ctx?.cwd);
+					asociar(c, prop);
+					return texto(`This session now works for ${c.nombre}${prop ? ` · ${prop.nombre} (${TEXTO_ESTADO[prop.estado]})` : " (no purpose yet)"}.\n\n${proyectoEnTexto(c)}`);
+				}
+				if (p.accion === "pedir_union") {
+					if (!actual?.proposito || !actual.rama) return texto("This session does not work on a branch: its changes are already in the project's main folder. Use estado instead.");
+					if (!p.resultado?.trim()) return texto("Missing resultado: what changed and why, for the person who approves.");
+					const sinMarcar = frenoDelCierre("pedir la unión", actual.rama.carpeta, actual.proposito.id);
+					if (sinMarcar) return texto(sinMarcar);
+					const cambios = await guardarRama(parteDeProposito(actual.proposito), actual.rama.carpeta, actual.rama.nombre, `${actual.proposito.nombre}: ${p.resultado.trim()}`);
+					if (!cambios) return texto("There are no changes in this branch compared with the main folder: nothing to merge.");
+					const union = { rama: actual.rama.nombre, resumen: p.resultado.trim(), hora: Date.now(), pid: process.pid };
+					actual.proposito = ponerUnion(actual.proposito, union);
+					publicar();
+					const abiertas = leerSesiones().filter((s) => s.pid !== process.pid);
+					const destinos = abiertas.filter((s) => s.pid === actual!.rama!.padre);
+					if (!destinos.length) destinos.push(...abiertas.filter((s) => s.proyecto === actual!.proyecto.nombre && !/[\\/]worktrees[\\/]/.test(s.carpetaProposito ?? "")));
+					const propia = acciones().sesion?.yo();
+					for (const d of destinos) enviarCarta(d.pid, { id: randomUUID(), tipo: "union", de: { pid: process.pid, numero: propia?.numero ?? 0, nombre: propia?.nombre ?? "" }, texto: union.resumen, proyecto: actual.proyecto.nombre, proposito: actual.proposito.nombre });
+					return texto(
+						`Union requested (${cambios} file(s)). ` +
+							(destinos.length ? "The person decides in the session that opened this one." : "No main session of this project is open: the request waits until someone opens the project menu (👤) there.") +
+							" Do not wait or poll: tell the user it was requested. The decision arrives by itself." +
+							AL_TERMINAR_PROPOSITO,
+					);
+				}
+				refrescar();
+				if (actual?.rama) return texto("This session works on a branch: its purpose is marked culminado when the person approves the union. Use pedir_union.");
+				if (!actual?.proposito) return texto("This session has no purpose yet: link one with asociar first.");
+				if (!p.estado || !ESTADOS.includes(p.estado)) return texto("estado must be sin_iniciar, en_proceso or culminado.");
+				if (p.estado === "culminado" && !p.resultado?.trim() && !actual.proposito.resultado) return texto("To mark it culminado, include resultado: what was done and where the material is (files in the purpose folder).");
+				const sinMarcar = p.estado === "culminado" && ctx?.cwd ? frenoDelCierre("cerrar el propósito", ctx.cwd, actual.proposito.id) : undefined;
+				if (sinMarcar) return texto(sinMarcar);
+				const q = cambiarEstado(actual.proposito, p.estado, p.resultado, ctx?.cwd);
+				soltarSiCulminado(q);
+				return texto(`${lineaProposito(q)}.${q.estado === "culminado" ? ` This session now works for the project without a purpose; link a new purpose before new work.${AL_TERMINAR_PROPOSITO}` : ""}`);
+			} catch (e) {
+				return texto(`Could not read or write the projects list (${raizProyectos()}): ${(e as Error).message}`);
+			}
+		},
+	});
+
+
+	pi.registerTool({
+		name: "avance",
+		exposure: "deferred",
+		label: "Avance",
+		description: enEspanol("avance, progreso",
+			"Report your progress in plain words for the person supervising this session (it is shown in the sessions board and in the session details). " +
+			"ahora: what you are doing now; logrado: a result or decision just reached; falta: what remains or what you need from the user."),
+		promptSnippet: "Tell the supervisor, in plain words, what you are doing, achieved and still need",
+		promptGuidelines: [
+			"Before your first other tool call in a request, call avance once with what you are about to do. Call it again when the focus of your work changes or when you reach a result or decision worth recording (logrado). Answers that need no tools do not need it.",
+			"Write avance for a non-technical person, in the user's language, about the goal (what is being searched, decided or built), never naming tools or commands.",
+		],
+		parameters: PARAMETROS,
+		executionMode: "sequential",
+		renderCall(args, theme) {
+			return new Text(theme.fg("toolTitle", "◆ avance · ") + theme.fg("muted", (args as Params).ahora ?? ""), 0, 0);
+		},
+		renderResult() {
+			return new Text("", 0, 0);
+		},
+		async execute(_id, params) {
+			const p = params as Params;
+			avanceEsteTurno = true;
+			if (p.ahora?.trim()) {
+				detalles.ahora = p.ahora.trim();
+				ponerActividad(detalles.ahora);
+			}
+			if (p.logrado?.trim()) detalles.logrados = [...detalles.logrados, { texto: p.logrado.trim(), hora: Date.now() }].slice(-40);
+			if (p.falta !== undefined) detalles.falta = p.falta.trim() || undefined;
+			guardar();
+			return { content: [{ type: "text", text: "anotado" }], details: {} };
+		},
+	});
+
+	const copiarTareas = () => {
+		const t = acciones().tareas?.();
+		detalles.tareas = t?.lista.map((x) => ({ titulo: x.titulo, estado: x.estado }));
+		const enCurso = t?.lista.find((x) => x.estado === "in_progress");
+		if (!avanceEsteTurno && enCurso) ponerActividad(enCurso.titulo);
+	};
+
+	pi.on("agent_start", () => {
+		refrescar();
+		if (actual?.proposito?.estado === "sin_iniciar") {
+			try {
+				actual.proposito = cambiarEstado(actual.proposito, "en_proceso", undefined, process.cwd());
+				publicar();
+			} catch {
+			}
+		}
+		avanceEsteTurno = false;
+		ultimoTexto = "";
+	});
+	pi.on("before_agent_start", (evento) => {
+		const opciones = evento.systemPromptOptions as { appendSystemPrompt?: string };
+		let extra = (opciones.appendSystemPrompt ?? "").replace(BLOQUE_ACTUAL, "");
+		for (const reglas of [REGLAS_AVANCE, REGLAS_PROYECTOS]) if (!extra.includes(reglas)) extra = extra ? `${extra}\n\n${reglas}` : reglas;
+		if (actual) {
+			const p = actual.proposito;
+			extra +=
+				`\n\n<proyecto_actual>\nThis session works for project "${actual.proyecto.nombre}" (folder: ${actual.proyecto.carpeta})` +
+				(p ? `, purpose "${p.nombre}" (${TEXTO_ESTADO[p.estado]}).` : ", with no purpose yet.") +
+				`\nWork folder (a part of the project with its own Git): ${carpetaDeTrabajo()}.` +
+				(actual.rama
+					? `\nYou work on the branch ${actual.rama.nombre} of that part's Git, in its separate folder: ${actual.rama.carpeta}. Edit the part's files there directly, never make copies; when done, call proyectos with pedir_union.`
+					: "") +
+				"\n</proyecto_actual>";
+		}
+		opciones.appendSystemPrompt = extra;
+		const pedido = (evento as { prompt?: string }).prompt?.trim();
+		if (!pedido) return undefined;
+		const linea = pedido.replace(/^📨 Pedido de la sesión [^:\n]*:\s*/u, "").split("\n").find((l) => l.trim()) ?? "";
+		const corto = linea.length > 90 ? linea.slice(0, 89) + "…" : linea;
+		detalles.pedido = corto;
+		ponerActividad("Atendiendo: " + corto);
+		return undefined;
+	});
+	pi.on("tool_execution_end", (evento) => {
+		if ((evento as { toolName?: string }).toolName === "wiki") refrescarVistas();
+	});
+	pi.on("turn_end", () => {
+		copiarTareas();
+		guardar();
+	});
+	pi.on("message_end", (evento) => {
+		const m = (evento as { message?: { role?: string; content?: unknown } }).message;
+		if (m?.role !== "assistant" || !Array.isArray(m.content)) return;
+		const t = (m.content as { type?: string; text?: string }[]).filter((x) => x.type === "text" && x.text).map((x) => x.text).join("\n").trim();
+		if (t) ultimoTexto = t;
+	});
+	pi.on("agent_settled", () => {
+		refrescar();
+		copiarTareas();
+		if (ultimoTexto) detalles.ultimaRespuesta = ultimoTexto.length > MAX_RESPUESTA ? ultimoTexto.slice(0, MAX_RESPUESTA) + "…" : ultimoTexto;
+		detalles.ahora = undefined;
+		ponerActividad(undefined);
+		guardar();
+	});
+}

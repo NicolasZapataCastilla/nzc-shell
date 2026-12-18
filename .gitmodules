@@ -1,0 +1,3 @@
+[submodule "memoriam"]
+	path = memoriam
+	url = https://github.com/NicolasZapataCastilla/memoriam.git

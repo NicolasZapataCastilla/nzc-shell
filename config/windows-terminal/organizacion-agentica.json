@@ -1,0 +1,55 @@
+{
+  "profiles": [
+    {
+      "guid": "{b1397b5e-5baf-5d01-8f83-69ba80a084c3}",
+      "name": "Organización agéntica",
+      "commandline": "powershell.exe -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -Command \". '__NZC_INICIO__'\"",
+      "suppressApplicationTitle": false,
+      "startingDirectory": "%USERPROFILE%\\.organizacion-agentica",
+      "icon": "✦",
+      "tabColor": "#7aa2f7",
+      "colorScheme": "TokyoNight",
+      "font": {
+        "face": "JetBrains Mono",
+        "size": 12,
+        "weight": "normal",
+        "features": {
+          "calt": 1,
+          "liga": 1
+        }
+      },
+      "cursorShape": "underscore",
+      "intenseTextStyle": "all",
+      "padding": "8",
+      "backgroundImage": "fondo-ventanas.png",
+      "backgroundImageOpacity": 0.2,
+      "backgroundImageStretchMode": "uniformToFill",
+      "backgroundImageAlignment": "bottom"
+    }
+  ],
+  "schemes": [
+    {
+      "name": "TokyoNight",
+      "black": "#15161e",
+      "red": "#f7768e",
+      "green": "#9ece6a",
+      "yellow": "#e0af68",
+      "blue": "#7aa2f7",
+      "purple": "#bb9af7",
+      "cyan": "#7dcfff",
+      "white": "#a9b1d6",
+      "brightBlack": "#414868",
+      "brightRed": "#f7768e",
+      "brightGreen": "#9ece6a",
+      "brightYellow": "#e0af68",
+      "brightBlue": "#7aa2f7",
+      "brightPurple": "#bb9af7",
+      "brightCyan": "#7dcfff",
+      "brightWhite": "#c0caf5",
+      "background": "#1a1b26",
+      "foreground": "#c0caf5",
+      "cursorColor": "#c0caf5",
+      "selectionBackground": "#33467c"
+    }
+  ]
+}
