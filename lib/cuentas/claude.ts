@@ -58,6 +58,10 @@ export function hayCuentaDeClaude(modelos: readonly { provider: string }[], carp
 	return sistema === "darwin" || existsSync(join(carpeta, ".credentials.json"));
 }
 
+export function conSesionDeClaude<M extends { provider: string }>(modelos: readonly M[], carpeta?: string, sistema?: NodeJS.Platform): M[] {
+	return hayCuentaDeClaude(modelos, carpeta, sistema) ? [...modelos] : modelos.filter((m) => m.provider !== CUENTA_CLAUDE);
+}
+
 export function consumoDeClaude(u: UsoVentanas, origen: Origen = process.env.OA_USO_SIMULADO?.trim() ? "simulado" : "real", ahora = Date.now()): Consumo {
 	const ventanas: VentanaDeUso[] = [];
 	if (u.cincoHoras !== undefined) ventanas.push({ minutos: 300, uso: u.cincoHoras, reinicio: u.reinicioCincoHoras });

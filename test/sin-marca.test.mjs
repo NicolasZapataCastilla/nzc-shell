@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ventanasParaLaBarra } from "../lib/cuentas/consumo.ts";
 import { esSuscripcion } from "../lib/cuentas/lectores.ts";
-import { hayCuentaDeClaude, vigilarUso } from "../lib/cuentas/claude.ts";
+import { conSesionDeClaude, hayCuentaDeClaude, vigilarUso } from "../lib/cuentas/claude.ts";
 
 const RAIZ = new URL("../", import.meta.url);
 const PI_AI = join(process.env.APPDATA ?? "", "npm", "node_modules", "@earendil-works", "pi-coding-agent", "node_modules", "@earendil-works", "pi-ai", "dist", "index.js");
@@ -26,6 +26,18 @@ test("la barra toma la ventana corta y la larga de la cuenta en uso, con su rót
 	assert.deepEqual(ventanasParaLaBarra(c), { corta: { minutos: 300, uso: 30 }, larga: { minutos: 10_080, uso: 12 } });
 	assert.deepEqual(ventanasParaLaBarra(undefined), { corta: undefined, larga: undefined }, "sin lectura: —");
 	assert.deepEqual(ventanasParaLaBarra({ ...c, ventanas: undefined, via: "api", saldo: { monto: 3, moneda: "USD" } }), { corta: undefined, larga: undefined });
+});
+
+test("sin sesión de Claude Code, sus modelos no cuentan como cuenta conectada; los de otras cuentas sí", () => {
+	const dir = mkdtempSync(join(tmpdir(), "claude-sesion-"));
+	try {
+		const modelos = [{ provider: "claude-bridge", id: "claude-opus-5-5" }, { provider: "openai-codex", id: "gpt-5.5" }];
+		assert.deepEqual(conSesionDeClaude(modelos, dir).map((m) => m.provider), ["openai-codex"]);
+		writeFileSync(join(dir, ".credentials.json"), "{}");
+		assert.deepEqual(conSesionDeClaude(modelos, dir).map((m) => m.provider), ["claude-bridge", "openai-codex"]);
+		borrar(join(dir, ".credentials.json"));
+		assert.deepEqual(conSesionDeClaude(modelos, dir, "darwin").length, 2, "en macOS la sesión va en el llavero");
+	} finally { borrar(dir, { carpeta: true }); }
 });
 
 test("el lector de Claude solo arranca con cuenta de Claude", () => {

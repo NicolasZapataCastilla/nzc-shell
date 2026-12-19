@@ -2,7 +2,7 @@ import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { acciones } from "../lib/acciones.ts";
-import { hayCuentaDeClaude } from "../lib/cuentas/claude.ts";
+import { conSesionDeClaude, hayCuentaDeClaude } from "../lib/cuentas/claude.ts";
 import { consumoDe } from "../lib/cuentas/consumo.ts";
 import { esSuscripcion } from "../lib/cuentas/lectores.ts";
 import { PRECIO_DE_LISTA } from "../lib/costo.ts";
@@ -71,7 +71,7 @@ export default function reparto(pi: ExtensionAPI): void {
 	const listaDePostulantes = (familias: Record<string, string> | undefined) => {
 		const registro = ctxActual?.modelRegistry;
 		if (!registro?.getAvailable) return [];
-		return postulantes(registro.getAvailable() as ModeloDelCatalogo[], {
+		return postulantes(conSesionDeClaude(registro.getAvailable() as ModeloDelCatalogo[]), {
 			esSuscripcion: (m) => esSuscripcion(m, (x) => registro.isUsingOAuth(x)),
 			esLocal: (m) => esLocal(m),
 			precioDeLista: (m) => (PRECIO_DE_LISTA[m.provider] ? registro.find(PRECIO_DE_LISTA[m.provider]!, m.id)?.cost : undefined),

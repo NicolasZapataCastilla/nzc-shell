@@ -3,6 +3,7 @@ import { matchesKey, truncateToWidth, type TuiMouseEvent, visibleWidth, wrapText
 import { basename, dirname } from "node:path";
 import { acciones } from "../lib/acciones.ts";
 import { conectarClaude, hayClaudePropio, OPCION_CLAUDE } from "../lib/cuentas/conectar-claude.ts";
+import { conSesionDeClaude } from "../lib/cuentas/claude.ts";
 import { aplicarConfiguracion, type Eleccion, ESFUERZO_EN_PALABRAS, repartoDondeSeGuarda, SOLO_MODELO, type Tarjeta, tarjetas } from "../lib/configuracion.ts";
 import { guardarDiseno, leerDiseno } from "../lib/diseno.ts";
 import { cambiarArchivoReparto } from "../lib/editar-reparto.ts";
@@ -228,7 +229,7 @@ export default function configuracion(pi: ExtensionAPI): void {
 	let dejarDeEsperar: (() => void) | undefined;
 	let retomar: (() => Promise<void>) | undefined;
 	let cortarEspera: (() => void) | undefined;
-	const cuentasConectadas = (ctx: ExtensionContext) => new Set((ctx.modelRegistry.getAvailable?.() ?? []).map((m) => m.provider));
+	const cuentasConectadas = (ctx: ExtensionContext) => new Set(conSesionDeClaude(ctx.modelRegistry.getAvailable?.() ?? []).map((m) => m.provider));
 
 	const esperarConexion = (ctx: ExtensionContext, estado: Estado): Promise<void> =>
 		new Promise<void>((listo) => {
