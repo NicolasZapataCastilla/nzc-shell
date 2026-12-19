@@ -1,6 +1,6 @@
 ---
 name: crear-mcp
-description: Builds the person's own local MCP server, read-only by default, from a reviewed template, tested without AI and registered as a connection that starts off. Use when an own tool is used constantly, when no existing MCP server fits a tool to connect, or when the person asks to create an MCP server. Not for connecting an existing server: use `conectar-herramienta`.
+description: Builds the person's own local MCP server, read-only by default, from a reviewed template, tested without AI and registered as a connection that starts off. Use when an own tool is used constantly, when no existing MCP server fits a tool to connect, or when the person asks to create an MCP server. Not for connecting an existing server; that is `conectar-herramienta`.
 ---
 
 # Crear un MCP propio

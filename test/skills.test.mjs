@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SKILLS = join(dirname(fileURLToPath(import.meta.url)), "..", "skills");
 
@@ -196,4 +196,13 @@ test("crear-skill: una skill ajena pasa por la revisión de skills antes de usar
 	assert.match(paso, /node \.\.\/\.\.\/config\/skills\/revisar-skill\.mjs <folder>/);
 	assert.match(paso, /"no entra"[^\n]*not use/i);
 	assert.match(paso, /instalar-skillspector\.mjs[^\n]*only if the person (accepts|agrees)/i);
+});
+
+test("Pi lee la ficha de cada skill del catálogo sin avisos", async (t) => {
+	const ruta = join(process.env.APPDATA ?? "", "npm", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "core", "skills.js");
+	if (!existsSync(ruta)) return t.skip("Pi no está instalado en este equipo");
+	const { loadSkillsFromDir } = await import(pathToFileURL(ruta).href);
+	const { skills: leidas, diagnostics } = loadSkillsFromDir({ dir: SKILLS, source: "prueba" });
+	assert.deepEqual(diagnostics.map((d) => `${d.path}: ${d.message}`), []);
+	assert.equal(leidas.length, skills.length);
 });
