@@ -221,8 +221,9 @@ function copiaHastaElPlan(t) {
 
 async function instalarConFoto(t, argumentos, { env = process.env, entrada = "" } = {}) {
 	const copia = copiaHastaElPlan(t);
+	const aparte = env.LOCALAPPDATA && env.LOCALAPPDATA !== process.env.LOCALAPPDATA ? env : { ...env, LOCALAPPDATA: carpetaDePrueba(t) };
 	const antes = await tomarFoto();
-	const r = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", copia, ...argumentos], { encoding: "utf8", env, input: entrada, timeout: 120000 });
+	const r = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", copia, ...argumentos], { encoding: "utf8", env: aparte, input: entrada, timeout: 120000 });
 	const diferencias = compararFotos(antes, await tomarFoto());
 	return { ...r, diferencias };
 }
@@ -280,7 +281,7 @@ test("al instalar, cada paso dice cuánto tardó y al final se muestran todos co
 	for (const archivo of ["package.json", join("config", "instalacion", "plan.ps1"), join("config", "instalacion", "requisitos.ps1"), join("config", "instalacion", "bajadas.json")]) copyFileSync(join(RAIZ, archivo), join(c, archivo));
 	const pasos = "Paso '1. Uno'\r\nStart-Sleep -Milliseconds 400\r\nPaso '2. Dos'\r\n";
 	writeFileSync(join(c, "instalar.ps1"), `${original.split(CORTE)[0]}${pasos}${listo}${original.split(listo)[1]}`);
-	const r = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(c, "instalar.ps1"), "-MegasLibres", "999999"], { encoding: "utf8", input: responder("n", "n", "n", "n", "s"), timeout: 120000 });
+	const r = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(c, "instalar.ps1"), "-MegasLibres", "999999"], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: carpetaDePrueba(t) }, input: responder("n", "n", "n", "n", "s"), timeout: 120000 });
 	assert.equal(r.status, 0, r.stdout + r.stderr);
 	assert.equal(r.stdout.match(/Tardó \d+[.,]\d s/g)?.length, 2, r.stdout);
 	const tabla = r.stdout.slice(r.stdout.indexOf("Lo que tardó cada paso:"));
@@ -430,4 +431,9 @@ test("instalación anterior: el plan dice qué se quita (la línea vieja del PAT
 	mkdirSync(otraCasa);
 	assert.equal(conPlan(`$null -eq (${llamar(otraCasa, npm)})`, { ...process.env, GIT_CONFIG_GLOBAL: join(c, "vacio") }).trim(), "True");
 	assert.doesNotMatch(textoDelPlan(), /instalación anterior/);
+});
+
+test("sumar un solo extra después, con el navegador ya instalado, arma el plan sin fallar", { skip: !enWindows }, () => {
+	const salida = conPlan("$ErrorActionPreference = 'Stop'; $p = Piezas-Del-Plan -Extras @('dictado') -Instalados @('claude','navegador','revision') -Navegador '' -ConTerminal $true; ($p.Bajan | ForEach-Object { $_.id }) -join ','");
+	assert.match(salida, /dictado/);
 });

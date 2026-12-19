@@ -66,8 +66,8 @@ function Piezas-Del-Plan([string[]]$Extras = @(), [string[]]$Instalados = @(), [
 	if ($conNavegador -and $Navegador -eq 'pruebas') { $casosChrome += 'sin-chrome' }
 	$nucleo = @($todas | Where-Object { $_.cuando -eq 'siempre' -or (-not $ConTerminal -and $_.cuando -eq 'sin-terminal') })
 	$deExtras = { param($ids) @($todas | Where-Object { $ids -contains $_.cuando -or ($ids -contains 'navegador' -and $casosChrome -contains $_.cuando) }) }
-	$elegidas = & $deExtras $Extras
-	$preguntadas = & $deExtras $porPreguntar
+	$elegidas = @(& $deExtras $Extras)
+	$preguntadas = @(& $deExtras $porPreguntar)
 	if (-not ($Extras -contains 'navegador') -and $Instalados -contains 'navegador') { $elegidas += @($todas | Where-Object { $casosChrome -contains $_.cuando }) }
 	[pscustomobject]@{ Nucleo = $nucleo; Elegidas = $elegidas; Preguntadas = $preguntadas; Bajan = @($nucleo + $elegidas); ConNavegador = $conNavegador }
 }
