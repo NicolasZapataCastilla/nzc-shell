@@ -40,7 +40,7 @@ nzc-shell es para quien quiere trabajar con IA en su oficio, programe o no. Le d
 
 Requisitos: Windows 10 u 11, Git para Windows (`winget install --id Git.Git -e --source winget`) y al menos una cuenta de modelo de IA (una suscripción como Claude Pro o ChatGPT Plus, o la API de un modelo; lo ideal son dos o más).
 
-1. En la página de la última versión, en [Releases](https://github.com/NicolasZapataCastilla/nzc-shell/releases), baja `nzc-shell-instalador-windows.zip`.
+1. Baja el instalador: **[nzc-shell-instalador-windows.zip](https://github.com/NicolasZapataCastilla/nzc-shell/releases/latest/download/nzc-shell-instalador-windows.zip)**. Un clic y baja siempre la última versión. Las versiones anteriores y la huella para comprobar el zip están en [Releases](https://github.com/NicolasZapataCastilla/nzc-shell/releases).
 2. Clic derecho → **Extraer todo**, y doble clic en **Instalar nzc-shell.cmd**. El instalador no está firmado con un certificado de Microsoft, así que Windows avisa la primera vez: **Más información** → **Ejecutar de todas formas**. Para comprobar el zip antes, su huella está en `nzc-shell-instalador-SHA256SUMS.txt`, en la misma página.
 3. Elige los extras y lee el plan: qué baja, para qué, cuánto pesa y qué cambia fuera de su carpeta. Con tu sí, deja en `%LOCALAPPDATA%\nzc-shell`, sin tocar tus programas, el núcleo (Node.js, Pi, Memoriam y la búsqueda web) y los extras que elijas (la suscripción de Claude, el navegador del agente con Chrome, la revisión de código y el dictado). La carpeta temporal donde bajó el código la borra él mismo.
 

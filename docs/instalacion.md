@@ -45,7 +45,7 @@ Si tienes Claude Code o Codex en otra ventana (por ejemplo, en Visual Studio Cod
    ```
    Si PowerShell no reconoce `winget` (pasa en un usuario de Windows recién creado), regístralo con `Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe` y vuelve a intentar; si sigue sin estar, actualiza el "Instalador de aplicaciones" desde Microsoft Store. También sirve el instalador de [git-scm.com](https://git-scm.com/downloads/win).
 2. **Cierra PowerShell y ábrelo de nuevo**, para que reconozca Git. Comprueba: `git --version`.
-3. **Baja el instalador de nzc-shell** de la página de la versión, en [Releases](https://github.com/NicolasZapataCastilla/nzc-shell/releases): `nzc-shell-instalador-windows.zip`. Haz clic derecho en el zip → **Extraer todo**, abre la carpeta extraída y dale doble clic a **Instalar nzc-shell.cmd** (desde dentro del zip no corre).
+3. **Baja el instalador de nzc-shell** con un clic: **[nzc-shell-instalador-windows.zip](https://github.com/NicolasZapataCastilla/nzc-shell/releases/latest/download/nzc-shell-instalador-windows.zip)**, siempre de la última versión (las anteriores, en [Releases](https://github.com/NicolasZapataCastilla/nzc-shell/releases)). Haz clic derecho en el zip → **Extraer todo**, abre la carpeta extraída y dale doble clic a **Instalar nzc-shell.cmd** (desde dentro del zip no corre).
    * **Windows avisa la primera vez**, porque el instalador no está firmado con un certificado de Microsoft: en "Windows protegió su PC", elige **Más información** y **Ejecutar de todas formas**.
    * Para comprobar el zip antes de abrirlo, compara su huella con la de `nzc-shell-instalador-SHA256SUMS.txt`, en la misma página: `Get-FileHash nzc-shell-instalador-windows.zip`.
 

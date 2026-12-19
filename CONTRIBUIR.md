@@ -45,9 +45,9 @@ Los documentos muestran solo lo vigente: qué es el producto, qué usa, cómo se
    ```
    node config/instalacion/armar-instalador.mjs vX.Y.Z <carpeta>
    ```
-6. Se crea la versión en GitHub, marcada como preliminar mientras el primer número sea 0, con las notas de esa sección del CHANGELOG y los dos archivos del instalador adjuntos:
+6. Se crea la versión en GitHub como la última, sin la marca de preliminar, para que el enlace directo del README (`releases/latest/download/…`) baje su instalador; el aviso de versión preliminar va en la portada. Lleva las notas de esa sección del CHANGELOG y los dos archivos del instalador adjuntos:
    ```
-   gh release create vX.Y.Z --prerelease --title "nzc-shell X.Y.Z" --notes-file <notas.md> <carpeta>/nzc-shell-instalador-windows.zip <carpeta>/nzc-shell-instalador-SHA256SUMS.txt
+   gh release create vX.Y.Z --latest --title "nzc-shell X.Y.Z" --notes-file <notas.md> <carpeta>/nzc-shell-instalador-windows.zip <carpeta>/nzc-shell-instalador-SHA256SUMS.txt
    ```
    El instalador baja el programa de Memoriam de su propia versión publicada: si el submódulo cambió de versión, la de Memoriam tiene que estar publicada antes.
 
