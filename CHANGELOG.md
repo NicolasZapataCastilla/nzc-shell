@@ -5,8 +5,14 @@ Qué trae cada versión de nzc-shell, de la más nueva a la más antigua. Cada v
 ## Cómo se numeran
 
 * Tres números, `X.Y.Z` ([versionado semántico](https://semver.org/lang/es/)): el del medio sube cuando llega algo nuevo, el último cuando solo se arregla algo, y el primero cuando un cambio obliga a hacer algo para seguir usándolo. Mientras se construye, el primer número es 0.
-* Cada versión publicada lleva su etiqueta en Git (`v0.11.2`) y su número en `package.json`, en la portada y en la guía de instalación.
+* Cada versión publicada lleva su etiqueta en Git (`v0.11.3`) y su número en `package.json`, en la portada y en la guía de instalación.
 * Un cambio que obliga a hacer algo para seguir usando nzc-shell se marca como **⚠ obliga** y dice qué hacer.
+
+## 0.11.3
+
+* **Bajar el instalador con un clic:** la portada enlaza directo al zip de la última versión.
+* **La cuenta de Claude** figura como conectada solo cuando Claude Code ya tiene tu sesión: la configuración inicial no deja seguir sin conectarla ([docs/orquestacion.md](docs/orquestacion.md)).
+* **Sin el aviso de skills al abrir:** la ficha de la skill `crear-mcp` se lee bien.
 
 ## 0.11.2
 
