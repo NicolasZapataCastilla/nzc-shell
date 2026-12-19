@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { acciones } from "../lib/acciones.ts";
+import { textoDeVersion } from "../lib/version.ts";
 import { conectarClaude, desconectarClaude, hayClaudePropio, OPCION_CLAUDE } from "../lib/cuentas/conectar-claude.ts";
 import { capitulosDelManual, paraElVisor } from "../lib/manual.ts";
 import { elegirConMouse, pedirTexto } from "../lib/selector.ts";
@@ -293,12 +294,13 @@ const CATEGORIAS: Categoria[] = [
 	},
 	{
 		nombre: "Ayuda",
-		resumen: "recorrido de bienvenida, manual, atajos y recargar",
+		resumen: "recorrido de bienvenida, manual, atajos, recargar y versión",
 		opciones: [
 			{ nombre: "Recorrido de bienvenida", estado: () => "verlo otra vez", hacer: async (ctx) => { await acciones().guia?.(ctx); } },
 			{ nombre: "Manual", estado: () => "todo lo que puedes hacer", hacer: abrirManual },
 			{ nombre: "Atajos de teclado", estado: () => "las teclas que sirven aquí", hacer: async (ctx) => ((await elegir(ctx, "Atajos de teclado", [[VOLVER, ""], ...ATAJOS])) === undefined ? undefined : "volver") },
 			{ nombre: "Recargar nzc-shell", estado: () => "después de un cambio", hacer: async (ctx) => { await acciones().recargar?.(ctx); } },
+			{ nombre: "Versión", estado: () => textoDeVersion(), hacer: () => "volver" },
 		],
 	},
 ];

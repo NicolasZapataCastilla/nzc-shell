@@ -46,6 +46,6 @@ Un `/nombre` que no es un comando de Pi, de un paquete, una skill o una plantill
 | Pantalla | Tamaño de letra (en el perfil "Organización agéntica" de Windows Terminal, que se recarga solo), Tarjetas de herramientas, Panel izquierdo y Resultados de herramientas |
 | Avisos | Sonidos, Probar y Notificación de Windows ([docs/sonidos.md](sonidos.md)) |
 | Estadísticas | Uso de tokens |
-| Ayuda | Recorrido de bienvenida, Manual (abre en el visor un capítulo de `docs/manual/`, `lib/manual.ts`; con varios, se elige cuál), Atajos de teclado (lista informativa, `ATAJOS` en `extensions/ajustes.ts`: Enter, Shift+Enter, Esc, Ctrl+C, Ctrl+X, Ctrl+V, Retroceso o Supr, Ctrl+Z, Ctrl+F y Ctrl+Espacio; las teclas sin acción están en [Teclas](referencia.md#teclas)) y Recargar nzc-shell |
+| Ayuda | Recorrido de bienvenida, Manual (abre en el visor un capítulo de `docs/manual/`, `lib/manual.ts`; con varios, se elige cuál), Atajos de teclado (lista informativa, `ATAJOS` en `extensions/ajustes.ts`: Enter, Shift+Enter, Esc, Ctrl+C, Ctrl+X, Ctrl+V, Retroceso o Supr, Ctrl+Z, Ctrl+F y Ctrl+Espacio; las teclas sin acción están en [Teclas](referencia.md#teclas)), Recargar nzc-shell y Versión (la de nzc-shell y la de Pi, `lib/version.ts`) |
 
 `lib/acciones.ts` conecta las acciones de las otras extensiones con los menús, porque Pi da a cada extensión su propia copia de los módulos. El mouse se usa en el explorador, el visor, los separadores, la barra y las listas; no se suman botones para no convertir nzc-shell en un editor completo.
