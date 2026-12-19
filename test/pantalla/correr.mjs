@@ -6,6 +6,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { abrirEntorno } from "./entorno-invisible.mjs";
+import { vigilarElEquipo } from "./guarda-del-equipo.mjs";
 import { abrirTuberiaFalsa } from "../tuberia-falsa/servidor.mjs";
 import { modelosDePi, PROVEEDOR_FALSO } from "../tuberia-falsa/pi-temporal.mjs";
 
@@ -55,6 +56,7 @@ async function correrEscenario(ruta) {
 		console.log(`  ${ok ? "✔" : "✖"} ${descripcion}${!ok && detalle ? `\n      ${detalle}` : ""}`);
 	};
 	console.log(`\n▶ ${nombre}: ${modulo.descripcion}`);
+	const revisarElEquipo = vigilarElEquipo();
 	const preparado = modulo.preparar({ repositorio });
 	let e;
 	let tuberia;
@@ -93,6 +95,8 @@ async function correrEscenario(ruta) {
 			modulo.limpiar?.();
 		} catch {
 		}
+		const tocados = revisarElEquipo();
+		comprobar("La prueba no dejó carpetas temporales en las listas de este equipo", tocados.length === 0, tocados.length ? `Quité lo que sumó en ${tocados.join(" y ")}: el escenario tiene que usar su propia casa (USERPROFILE).` : "");
 	}
 	return { nombre, descripcion: modulo.descripcion, comprobaciones, segundos: Math.round((Date.now() - inicio) / 1000), capturas };
 }
