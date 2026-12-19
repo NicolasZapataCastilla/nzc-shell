@@ -10,6 +10,7 @@ mkdirSync(join(casa, ".organizacion-agentica"), { recursive: true });
 writeFileSync(join(casa, ".organizacion-agentica", "espacios.json"), JSON.stringify({}));
 
 export const entorno = { USERPROFILE: casa, OA_PROYECTOS: "" };
+export const abrir = { columnas: 260 };
 export const limpiar = () => borrarCarpeta(casa, { reintentos: 5, espera: 300 });
 
 export const tuberiaFalsa = {
