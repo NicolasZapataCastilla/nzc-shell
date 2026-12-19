@@ -5,8 +5,14 @@ Qué trae cada versión de nzc-shell, de la más nueva a la más antigua. Cada v
 ## Cómo se numeran
 
 * Tres números, `X.Y.Z` ([versionado semántico](https://semver.org/lang/es/)): el del medio sube cuando llega algo nuevo, el último cuando solo se arregla algo, y el primero cuando un cambio obliga a hacer algo para seguir usándolo. Mientras se construye, el primer número es 0.
-* Cada versión publicada lleva su etiqueta en Git (`v0.11.3`) y su número en `package.json`, en la portada y en la guía de instalación.
+* Cada versión publicada lleva su etiqueta en Git (`v0.11.4`) y su número en `package.json`, en la portada y en la guía de instalación.
 * Un cambio que obliga a hacer algo para seguir usando nzc-shell se marca como **⚠ obliga** y dice qué hacer.
+
+## 0.11.4
+
+* **Sumar un extra después de instalar:** el instalador ya no falla cuando se suma uno solo, por ejemplo el dictado, con el navegador ya instalado.
+* **La versión, a la vista:** /ayuda → Ayuda → Versión muestra la de nzc-shell y la de Pi.
+* **Pruebas más aisladas:** las de pantalla cargan el código del repositorio aunque el equipo tenga nzc-shell instalado, y no dejan carpetas temporales en tu lista de carpetas recientes.
 
 ## 0.11.3
 
