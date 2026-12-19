@@ -46,8 +46,6 @@ El `commandline` del perfil es `powershell.exe -NoLogo -NoProfile -NoExit -Execu
 
 El perfil arranca en `%USERPROFILE%\.organizacion-agentica` (`startingDirectory`) y `iniciar.ps1`, al ver que la pestaña llegó ahí, hace como VS Code: si no hay otra pestaña de nzc-shell viva (revisa los procesos anotados en `sesiones\`), entra directo en la última carpeta usada; si ya hay otra, pregunta en qué carpeta trabajar: las 8 recientes con la última primero (flechas y Enter) y "Buscar otra carpeta…", que abre la ventana moderna de Windows para elegir carpeta, la misma de VS Code (`IFileOpenDialog` con `FOS_PICKFOLDERS`, un poco de C# que se compila la primera vez en `%USERPROFILE%\.organizacion-agentica\ventana-carpeta-2.dll`). Cuando el propio entorno abre una pestaña (+ Nueva, ramas, sesiones), llega con `-d <carpeta>` y no pregunta. Las recientes viven en `carpetas-recientes.json`; las que ya no existen no se muestran.
 
-Pendiente: el acceso directo de doble clic.
-
 ### El comando nzc
 
 `config/lanzador/nzc.mjs` abre nzc-shell desde cualquier terminal, en la carpeta donde se escribe:

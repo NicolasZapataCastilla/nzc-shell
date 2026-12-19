@@ -15,13 +15,13 @@
 <a href="docs/referencia.md"><strong>Referencia</strong></a>
 </p>
 
-<p>Versión 0.11.1 preliminar &bull; Windows 10 y 11 &bull; sobre Pi 1.5.0 &bull; con Memoriam &bull; licencia MIT</p>
+<p>Versión 0.11.2 preliminar &bull; Windows 10 y 11 &bull; sobre Pi 1.5.0 &bull; con Memoriam &bull; licencia MIT</p>
 
 </div>
 
 nzc-shell es un espacio de trabajo con inteligencia artificial montado sobre [Pi](https://pi.dev), con una forma de trabajo propia: cada trabajo se hace **en un proyecto y con un propósito**, la IA pregunta antes de lo delicado, todo se maneja con el mouse y cada paso se puede deshacer. Sirve para cualquier área o subárea: cada una arma su taller con las piezas que necesita.
 
-> **Versión preliminar, en construcción.** Todo lo que se describe funciona y se usa a diario, y nzc-shell sigue creciendo: faltan los talleres listos para cada área y piezas de Memoriam. Cada avance llega como una versión nueva ([cómo actualizar](docs/instalacion.md#6-actualizar)).
+> **Versión preliminar.** Todo lo que se describe funciona y se usa a diario. nzc-shell sigue creciendo con mejoras generales, y cada quien arma sus perfiles en su propio catálogo. Cada avance llega como una versión nueva ([cómo actualizar](docs/instalacion.md#6-actualizar)).
 
 ***
 
