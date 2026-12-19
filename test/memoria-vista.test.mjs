@@ -129,12 +129,9 @@ test("con el motor real de Memoriam (base de prueba): leer, buscar, corregir, vo
 	};
 	try {
 		for (let i = 0; i < 50; i++) {
-			try {
-				await fetch(`http://127.0.0.1:${puerto}/health`);
-				break;
-			} catch {
-				await new Promise((r) => setTimeout(r, 200));
-			}
+			const lista = await fetch(`http://127.0.0.1:${puerto}/health`).then((r) => r.ok, () => false);
+			if (lista) break;
+			await new Promise((r) => setTimeout(r, 200));
 		}
 		const recientes = await recuerdosRecientes(motor, "tienda-prueba");
 		assert.deepEqual(recientes.map((r) => r.titulo).sort(), ["Horario de atención", "Precio del arroz"]);
