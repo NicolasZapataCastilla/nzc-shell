@@ -4,7 +4,7 @@
 
 Esta guía lleva una computadora con Windows **en blanco** hasta nzc-shell funcionando, en orden: cada paso solo necesita los anteriores. Se probó en Windows 10 Home; nzc-shell funciona hoy solo en **Windows**. Todo queda en una sola carpeta suya, `%LOCALAPPDATA%\nzc-shell`.
 
-> **Estado: versión preliminar (0.11.0), en construcción.** Lo que se describe aquí funciona y se usa a diario, pero nzc-shell sigue creciendo: faltan los talleres listos para cada área y piezas de Memoriam (la memoria del oficio y lo que espera al servidor). Las novedades llegan como versiones nuevas; cómo traerlas está en [Actualizar](#6-actualizar).
+> **Estado: versión preliminar (0.11.1), en construcción.** Lo que se describe aquí funciona y se usa a diario, pero nzc-shell sigue creciendo: faltan los talleres listos para cada área y piezas de Memoriam (la memoria del oficio y lo que espera al servidor). Las novedades llegan como versiones nuevas; cómo traerlas está en [Actualizar](#6-actualizar).
 
 Son dos repositorios que trabajan juntos:
 
@@ -76,7 +76,7 @@ Qué baja y para qué: nzc-shell trae sus propias copias, en las versiones proba
 | Pi 1.5.0 | Siempre | El agente, el motor de nzc-shell | 25 MB |
 | pi-web-access 0.47.0 | Siempre | La búsqueda web del agente | 16 MB |
 | fd 10.5.2 y ripgrep 15.2.0 | Siempre | La búsqueda de archivos del agente | 3 MB |
-| Memoriam 0.12.0 | Siempre | La memoria de nzc-shell | 22 MB |
+| Memoriam 0.13.0 | Siempre | La memoria de nzc-shell | 23 MB |
 | pi-claude-bridge 0.10.0 | Extra de Claude | La suscripción de Claude dentro de nzc-shell; trae su Claude Code | 134 MB |
 | Chrome DevTools MCP 1.13.0 | Extra del navegador | El navegador del agente | 3 MB |
 | Google Chrome | Extra del navegador, si falta y lo aceptas | El navegador que usa el agente, con el instalador oficial de Google; queda en el equipo como un programa más | 169 MB |

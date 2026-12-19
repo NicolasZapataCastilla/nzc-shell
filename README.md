@@ -15,7 +15,7 @@
 <a href="docs/referencia.md"><strong>Referencia</strong></a>
 </p>
 
-<p>Versión 0.11.0 preliminar &bull; Windows 10 y 11 &bull; sobre Pi 1.5.0 &bull; con Memoriam &bull; licencia MIT</p>
+<p>Versión 0.11.1 preliminar &bull; Windows 10 y 11 &bull; sobre Pi 1.5.0 &bull; con Memoriam &bull; licencia MIT</p>
 
 </div>
 

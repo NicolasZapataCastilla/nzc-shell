@@ -5,8 +5,14 @@ Qué trae cada versión de nzc-shell, de la más nueva a la más antigua. Cada v
 ## Cómo se numeran
 
 * Tres números, `X.Y.Z` ([versionado semántico](https://semver.org/lang/es/)): el del medio sube cuando llega algo nuevo, el último cuando solo se arregla algo, y el primero cuando un cambio obliga a hacer algo para seguir usándolo. Mientras se construye, el primer número es 0.
-* Cada versión publicada lleva su etiqueta en Git (`v0.11.0`) y su número en `package.json`, en la portada y en la guía de instalación.
+* Cada versión publicada lleva su etiqueta en Git (`v0.11.1`) y su número en `package.json`, en la portada y en la guía de instalación.
 * Un cambio que obliga a hacer algo para seguir usando nzc-shell se marca como **⚠ obliga** y dice qué hacer.
+
+## 0.11.1
+
+* **Memoriam 0.13.0:** la memoria usa el motor de Engram 3.8.0, que queda fijo. Las memorias que ya existen se abren sin cambios.
+* **La revisión antes de guardar** deja pasar los comentarios originales del motor heredado de Memoriam, como ya hacía la revisión de comentarios ([docs/git-y-puntos.md](docs/git-y-puntos.md)).
+* **Pruebas más firmes:** la del tablero de propósitos usa una terminal ancha, así un nombre de equipo largo no parte sus columnas, y la de la pestaña MEMORIA espera a que el motor esté listo.
 
 ## 0.11.0
 
