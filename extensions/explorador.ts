@@ -1603,13 +1603,14 @@ export default function (pi: ExtensionAPI) {
 	};
 	const nombreConversacion = (): string => nombrePropio() ?? "Conversación nueva";
 	const ponerNombreEnPestana = (mensaje?: unknown) => sesion?.datos({ conversacion: nombrePropio() ?? primeraLinea(mensaje) });
-	const ejecutarComando = (comando: string) => {
+	const ejecutarComando = (comando: string): boolean => {
 		if (trabajando) {
 			ctxActual?.ui.notify("Espera a que termine la respuesta (o presiona Esc para detenerla).", "warning");
-			return;
+			return false;
 		}
-		if (!reservar()) return;
+		if (!reservar()) return false;
 		pi.sendUserMessage(comando, { expandPromptTemplates: true });
+		return true;
 	};
 	acciones().comando = ejecutarComando;
 	let ultimaNueva = 0;

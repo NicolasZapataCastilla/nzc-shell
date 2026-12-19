@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { FICHA_DE_PROYECTO, nombreDeFicha } from "../memoriam/pi/capa/memoria.ts";
+import { carpetaDeLaBase, FICHA_DE_PROYECTO, nombreDeFicha } from "../memoriam/pi/capa/memoria.ts";
 import { agregarEspacio, agregarTrabajo, espaciosDeProyectos, quitarTrabajo, trabajosDeUnSoloTrabajo } from "./espacios-lista.ts";
 import { CARPETA_PROPOSITOS, esDeUnSoloTrabajo, raicesDeProyectos, rutasDelProposito } from "./proyectos.ts";
 
@@ -12,6 +12,9 @@ const dentroOIgual = (madre: string, ruta: string) => {
 	const rel = relative(normal(madre), normal(ruta));
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 };
+
+export const memoriaDelProyectoActiva = (carpetaProyecto: string, datos = process.env.ENGRAM_DATA_DIR): boolean =>
+	typeof datos === "string" && datos.trim() !== "" && mismaRuta(datos, carpetaDeLaBase(carpetaProyecto));
 
 function leerJson<T>(ruta: string): T | undefined {
 	try {

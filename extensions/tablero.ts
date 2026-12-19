@@ -1,6 +1,7 @@
 import { unaVez } from "../lib/una-vez.ts";
 import { type ExtensionAPI, type ExtensionCommandContext, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { anotarUbicacion, carpetaDelProyectoDe, detectarMudanza, type Mudanza, ramaReubicada, repararMudanza } from "../lib/mudanza.ts";
+import { anotarUbicacion, carpetaDelProyectoDe, detectarMudanza, memoriaDelProyectoActiva, type Mudanza, ramaReubicada, repararMudanza } from "../lib/mudanza.ts";
+import { motorDeMemoriam } from "../lib/memoria-vista.ts";
 import { agregarEspacio, borrarOrigenSiVacio, darDeAlta, darDeAltaEnSitio, discosDelEquipo, esCarpetaProtegida, escribirSesionEn, espaciosDeProyectos, MOTIVO_REPO_AJENO, motivoParaNoSerTrabajo, parteValida, PEDIDO_DE_MAPA, ponerReciente } from "../lib/espacios.ts";
 import { Text } from "@earendil-works/pi-tui";
 import { randomUUID } from "node:crypto";
@@ -713,9 +714,23 @@ export default function tablero(pi: ExtensionAPI): void {
 			ctx.ui.notify(`No se pudo usar esa carpeta: ${(e as Error).message}`, "error");
 		}
 	};
+	let mudanzaPorAbrir: { proyectoId: string; aviso: string; resumen: string; nivel: "info" | "warning" } | undefined;
+	const quedaConMemoriaGeneral = (ctx: ExtensionContext, resumen: string, nivel: "info" | "warning") => {
+		ctx.ui.notify(resumen, nivel);
+		ctx.ui.notify("Esta conversación sigue con la memoria general: abre una conversación nueva aquí para usar la del proyecto.", "warning");
+	};
 	pi.registerCommand("proyecto", {
 		description: "Asociar esta sesión a un proyecto y a un propósito, o ver y cambiar su estado",
-		handler: unaVez(async (_args, ctx) => menuProyecto(ctx as unknown as ExtensionContext)),
+		handler: unaVez(async (_args, ctx) => {
+			const pendiente = mudanzaPorAbrir;
+			mudanzaPorAbrir = undefined;
+			if (!pendiente) return menuProyecto(ctx as unknown as ExtensionContext);
+			const paso = await conversacionNuevaAqui(ctx as unknown as ExtensionContext, pendiente.proyectoId, pendiente.aviso);
+			if (paso === "ok") return;
+			quedaConMemoriaGeneral(ctx as unknown as ExtensionContext, pendiente.resumen, pendiente.nivel);
+			const c = proyectoDeCarpeta(ctx.cwd);
+			if (!actual && c) asociar(c, undefined, true);
+		}),
 	});
 
 	const ofrecerMudanza = async (ctx: ExtensionContext, carpetaProyecto: string, mudanza: Mudanza) => {
@@ -727,7 +742,11 @@ export default function tablero(pi: ExtensionAPI): void {
 				(mudanza.copia ? " El original no se toca." : " Antes guardo una copia de seguridad de los chats."),
 			{ si: "Sí, traer y reparar", no: "Ahora no" },
 		);
-		if (!si) return ctx.ui.notify("Queda como está. Te lo vuelvo a ofrecer la próxima vez que abras este proyecto.", "info");
+		const memoriaAparte = () => motorDeMemoriam() !== undefined && !memoriaDelProyectoActiva(carpetaProyecto);
+		if (!si) {
+			const aviso = memoriaAparte() ? " Mientras tanto, esta conversación usa la memoria general, no la del proyecto." : "";
+			return ctx.ui.notify(`Queda como está.${aviso} Te lo vuelvo a ofrecer la próxima vez que abras este proyecto.`, "info");
+		}
 		const r = repararMudanza(carpetaProyecto, mudanza, getAgentDir());
 		const partes = [
 			`${r.conversaciones} ${r.conversaciones === 1 ? "chat" : "chats"} ${mudanza.copia ? "copiado" : "traído"}${r.conversaciones === 1 ? "" : "s"}`,
@@ -736,12 +755,38 @@ export default function tablero(pi: ExtensionAPI): void {
 		];
 		if (r.espacio) partes.push(`espacio sumado: ${r.espacio}`);
 		const respaldo = r.respaldo ? `\nCopia de seguridad de los chats: ${r.respaldo}` : "";
-		if (r.fallas.length) ctx.ui.notify(`Reparé lo que pude (${partes.join(", ")}). Quedó pendiente: ${r.fallas.join("; ")}.${respaldo}`, "warning");
-		else ctx.ui.notify(`Proyecto listo en su lugar nuevo: ${partes.join(", ")}.${respaldo}`, "info");
-		if (!actual) {
-			const c = proyectoDeCarpeta(ctx.cwd);
-			if (c) asociar(c, undefined, true);
-		}
+		const resumen = r.fallas.length
+			? `Reparé lo que pude (${partes.join(", ")}). Quedó pendiente: ${r.fallas.join("; ")}.${respaldo}`
+			: `Proyecto listo en su lugar nuevo: ${partes.join(", ")}.${respaldo}`;
+		const nivel = r.fallas.length ? "warning" : "info";
+		const c = proyectoDeCarpeta(ctx.cwd);
+		if (c && memoriaAparte()) {
+			const aviso = `${resumen} Esta conversación nueva ya usa la memoria del proyecto; la anterior sigue en ☰ Historial.`;
+			const paso = await conversacionNuevaAqui(ctx, c.id, aviso);
+			if (paso === "ok") return;
+			if (paso === "sin-control") {
+				mudanzaPorAbrir = { proyectoId: c.id, aviso, resumen, nivel };
+				if (acciones().comando?.("/proyecto")) return;
+				mudanzaPorAbrir = undefined;
+			}
+			quedaConMemoriaGeneral(ctx, resumen, nivel);
+		} else ctx.ui.notify(resumen, nivel);
+		if (!actual && c) asociar(c, undefined, true);
+	};
+
+	const conversacionNuevaAqui = async (ctx: ExtensionContext, proyectoId: string, aviso: string): Promise<"ok" | "sin-control" | "cancelado"> => {
+		const cmd = ctx as unknown as ExtensionCommandContext;
+		if (typeof cmd.switchSession !== "function") return "sin-control";
+		const archivo = escribirSesionEn(ctx.cwd, [{ tipo: TIPO_PROPOSITO, datos: { proyecto: proyectoId, proposito: "" } }]);
+		await cmd.waitForIdle();
+		const despues: { nueva?: ExtensionContext } = {};
+		const r = await cmd.switchSession(archivo, {
+			withSession: async (nuevo) => {
+				despues.nueva = nuevo as unknown as ExtensionContext;
+			},
+		});
+		if (!r.cancelled && despues.nueva) despues.nueva.ui.notify(aviso, "info");
+		return r.cancelled ? "cancelado" : "ok";
 	};
 
 	pi.on("session_start", (_e, ctx) => {

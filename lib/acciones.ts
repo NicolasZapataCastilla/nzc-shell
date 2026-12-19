@@ -27,7 +27,7 @@ export type Acciones = {
 	menuTarea?: (id: number) => Promise<void>;
 	redibujarPanel?: () => void;
 	avisoEnPantalla?: (texto: string, tipo: "info" | "warning" | "error") => void;
-	comando?: (texto: string) => void;
+	comando?: (texto: string) => boolean;
 	nombrar?: (ctx: Ctx) => Promise<void>;
 	recargar?: (ctx: Ctx) => Promise<void>;
 	guiaEnCurso?: Promise<void>;

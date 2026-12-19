@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { anotarUbicacion, carpetaDelProyectoDe, claveDeConversaciones, detectarMudanza, ramaReubicada, repararMudanza } from "../lib/mudanza.ts";
+import { anotarUbicacion, carpetaDelProyectoDe, claveDeConversaciones, detectarMudanza, memoriaDelProyectoActiva, ramaReubicada, repararMudanza } from "../lib/mudanza.ts";
 import { rutaDePi } from "./tuberia-falsa/pi-temporal.mjs";
 
 const git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=P", "-c", "user.email=p@l", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -85,6 +85,15 @@ console.log(JSON.stringify({ desde: leido.historial.at(-1).desde }));`;
 	} finally {
 		borrar(raiz, { carpeta: true });
 	}
+});
+
+test("memoria: la conversación usa la base del proyecto solo si su carpeta de datos es la de 0_Memoria del proyecto", () => {
+	const carpeta = join(tmpdir(), "Espacio", "26_12_N01 Cliente");
+	assert.equal(memoriaDelProyectoActiva(carpeta, join(carpeta, "0_Memoria", ".memoria")), true);
+	assert.equal(memoriaDelProyectoActiva(carpeta, join(carpeta.toUpperCase(), "0_Memoria", ".memoria")), process.platform !== "win32" ? false : true, "en Windows, sin distinguir mayúsculas");
+	assert.equal(memoriaDelProyectoActiva(carpeta, undefined), false, "sin carpeta de datos, es la memoria general");
+	assert.equal(memoriaDelProyectoActiva(carpeta, join(tmpdir(), "casa", ".engram")), false, "otra carpeta de datos");
+	assert.equal(memoriaDelProyectoActiva(carpeta, join(tmpdir(), "Viejo", "26_12_N01 Cliente", "0_Memoria", ".memoria")), false, "la base del lugar anterior no es la del proyecto movido");
 });
 
 test("ubicación: se anota en la ficha y una apertura en otro lugar es mudanza (movido o copiado)", () => {
