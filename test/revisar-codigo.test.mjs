@@ -34,9 +34,10 @@ test("revisionesQueTocan: solo con código en el guardado y con la configuració
 	try {
 		assert.deepEqual(revisionesQueTocan(dir, ["LEEME.md"]), { contexto: [], historia: [], interno: [], tipos: false, lint: false, go: [] });
 		assert.deepEqual(revisionesQueTocan(dir, ["a.ts"]), { contexto: [], historia: ["a.ts"], interno: [], tipos: true, lint: false, go: [] });
-		assert.deepEqual(revisionesQueTocan(dir, ["motor/x.go"]), { contexto: [], historia: ["motor/x.go"], interno: [], tipos: false, lint: false, go: ["motor/x.go"] });
+		assert.deepEqual(revisionesQueTocan(dir, ["motor/x.go"]), { contexto: [], historia: [], interno: [], tipos: false, lint: false, go: ["motor/x.go"] });
 		assert.deepEqual(revisionesQueTocan(dir, ["LEEME.md"], true), { contexto: [], historia: ["LEEME.md"], interno: ["LEEME.md"], tipos: false, lint: false, go: [] });
 		assert.deepEqual(revisionesQueTocan(dir, ["motor/x.go"], true).interno, []);
+		assert.deepEqual(revisionesQueTocan(dir, ["motor/x.go"], true).historia, [], "el motor heredado conserva los comentarios originales de su autor");
 	} finally {
 		borrar(dir, { carpeta: true });
 	}

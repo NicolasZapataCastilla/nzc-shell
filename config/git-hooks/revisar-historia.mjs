@@ -116,7 +116,7 @@ export function buscarHistoria(diferencia, autores) {
 }
 
 export const tieneComentarios = (archivo, documentos = false) =>
-	!LEGAL.test(archivo) && (COMENTA_CON_BARRAS.test(archivo) || COMENTA_CON_ALMOHADILLA.test(archivo) || (documentos && DOCUMENTO.test(archivo)));
+	!LEGAL.test(archivo) && !HEREDADO.test(archivo) && (COMENTA_CON_BARRAS.test(archivo) || COMENTA_CON_ALMOHADILLA.test(archivo) || (documentos && DOCUMENTO.test(archivo)));
 
 export const revisaInterno = (archivo) => !LEGAL.test(archivo) && !HEREDADO.test(archivo);
 
