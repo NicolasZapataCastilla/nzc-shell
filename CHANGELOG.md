@@ -5,8 +5,13 @@ Qué trae cada versión de nzc-shell, de la más nueva a la más antigua. Cada v
 ## Cómo se numeran
 
 * Tres números, `X.Y.Z` ([versionado semántico](https://semver.org/lang/es/)): el del medio sube cuando llega algo nuevo, el último cuando solo se arregla algo, y el primero cuando un cambio obliga a hacer algo para seguir usándolo. Mientras se construye, el primer número es 0.
-* Cada versión publicada lleva su etiqueta en Git (`v0.11.1`) y su número en `package.json`, en la portada y en la guía de instalación.
+* Cada versión publicada lleva su etiqueta en Git (`v0.11.2`) y su número en `package.json`, en la portada y en la guía de instalación.
 * Un cambio que obliga a hacer algo para seguir usando nzc-shell se marca como **⚠ obliga** y dice qué hacer.
+
+## 0.11.2
+
+* **Proyecto movido a una carpeta nueva:** al aceptar «Sí, traer y reparar», la pestaña pasa sola a una conversación nueva que ya usa la memoria del proyecto; la anterior queda en ☰ Historial ([docs/proyectos-y-propositos.md](docs/proyectos-y-propositos.md)).
+* **Documentos al día:** la portada, la guía de instalación, la terminal y la orquestación dicen solo lo que funciona hoy.
 
 ## 0.11.1
 
