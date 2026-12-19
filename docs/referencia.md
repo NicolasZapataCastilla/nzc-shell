@@ -94,7 +94,7 @@ Cada extensión de `extensions/` se carga sola. Lo que comparten vive en `lib/` 
 | Context7 | Servidor remoto, sin versión local | Documentación al día de librerías ([docs/navegador-y-web.md](navegador-y-web.md#documentación-de-librerías)) |
 | @playwright/test | 1.65.1 | Pruebas sin IA ([docs/pruebas.md](pruebas.md)) |
 | Handy | 0.10.0 | Dictado ([docs/dictado.md](dictado.md)) |
-| Go portátil | 1.26.11 | Solo para compilar Memoriam aparte; el instalador baja su programa publicado |
+| Go portátil | 1.26.12 | Solo para compilar Memoriam aparte; el instalador baja su programa publicado |
 | herdr | 0.9.5 | En prueba ([docs/herdr.md](herdr.md)) |
 
 **Sin avisos de actualizar.** Pi avisa al abrir que hay una versión nueva ("Run pi update"); nzc-shell apaga ese aviso al cargar su paquete (`extensions/versiones-fijas.ts`, con `PI_SKIP_VERSION_CHECK`), se abra Pi como se abra, para que nadie actualice sin probar. Los paquetes de Pi van con versión fija en `settings.json` (`npm:paquete@versión`), así Pi tampoco avisa que tienen versiones nuevas. Un paquete sin versión fija sí volvería a avisar. Nada de esto impide escribir `pi update` a mano: la guía de instalación dice que no se use.
