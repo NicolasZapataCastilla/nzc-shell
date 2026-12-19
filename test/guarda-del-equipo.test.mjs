@@ -25,3 +25,15 @@ test("las pruebas de pantalla no dejan carpetas temporales en la lista de recien
 		borrar(raiz, { carpeta: true });
 	}
 });
+
+test("las pruebas de pantalla cargan el código del repositorio, no el de la versión instalada en el equipo", async () => {
+	const { paquetesDelRepositorio } = await import("./pantalla/entorno-invisible.mjs");
+	const instalados = [
+		"C:/Users/X/AppData/Local/nzc-shell/versiones/0.11.3/claude/node_modules/pi-claude-bridge",
+		"C:/Users/X/AppData/Local/nzc-shell/versiones/0.11.3/nzc-shell/memoriam/pi",
+		"C:/Users/X/AppData/Local/nzc-shell/versiones/0.11.3/nzc-shell",
+		"C:/Users/X/AppData/Local/nzc-shell/versiones/0.11.3/web/node_modules/pi-web-access",
+	];
+	assert.deepEqual(paquetesDelRepositorio(instalados, "E:\\repo"), [instalados[0], join("E:\\repo", "memoriam", "pi"), "E:\\repo", instalados[3]]);
+	assert.deepEqual(paquetesDelRepositorio(["E:\\organizacion-agentica\\memoriam\\pi", "E:\\organizacion-agentica"], "E:\\repo"), [join("E:\\repo", "memoriam", "pi"), "E:\\repo"]);
+});

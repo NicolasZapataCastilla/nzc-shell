@@ -22,6 +22,14 @@ export const TECLAS = { enter: "\x1b[13u", esc: "\x1b", tab: "\t", arriba: "\x1b
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const leerJson = (ruta, si) => { try { return JSON.parse(readFileSync(ruta, "utf8")); } catch { return si; } };
 
+export function paquetesDelRepositorio(paquetes = [], raiz = RAIZ) {
+	const propio = (p) => (typeof p === "string" ? /(^|[\\/])(nzc-shell|organizacion-agentica)([\\/]memoriam[\\/]pi)?[\\/]?$/i.exec(p) : null);
+	const memoria = join(raiz, "memoriam", "pi");
+	const lista = paquetes.map((p) => (propio(p) ? (propio(p)[3] ? memoria : raiz) : p));
+	for (const falta of [memoria, raiz]) if (!lista.includes(falta)) lista.push(falta);
+	return lista;
+}
+
 export function carpetaDePiDePrueba(carpetaDeTrabajo, pi = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "nzc-pantalla-pi-"));
 	for (const n of COPIAR) if (existsSync(join(AGENTE_REAL, n))) cpSync(join(AGENTE_REAL, n), join(dir, n), { recursive: true });
@@ -30,7 +38,8 @@ export function carpetaDePiDePrueba(carpetaDeTrabajo, pi = {}) {
 		if (existsSync(join(AGENTE_REAL, "npm"))) symlinkSync(join(AGENTE_REAL, "npm"), join(dir, "npm"), "junction");
 		if (existsSync(join(AGENTE_REAL, "claude-bridge.json"))) cpSync(join(AGENTE_REAL, "claude-bridge.json"), join(dir, "claude-bridge.json"));
 	}
-	else ajustes.packages = (ajustes.packages ?? []).filter((p) => typeof p === "string" && !p.startsWith("npm:"));
+	else ajustes.packages = (ajustes.packages ?? []).filter((p) => typeof p === "string" && !p.startsWith("npm:") && !/[\\/]node_modules[\\/]/.test(p));
+	ajustes.packages = paquetesDelRepositorio(ajustes.packages);
 	delete ajustes.extensionChangelogVersions;
 	writeFileSync(join(dir, "settings.json"), JSON.stringify({ ...ajustes, ...(pi.ajustes ?? {}) }, null, 2));
 	if (pi.modelos) writeFileSync(join(dir, "models.json"), JSON.stringify(pi.modelos, null, 2));
