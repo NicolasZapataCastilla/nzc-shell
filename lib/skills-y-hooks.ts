@@ -94,6 +94,13 @@ export function piezas(agente: string, cwd: string, paquete?: string): Pieza[] {
 	return lista.filter((p) => !vistas.has(p.ruta.toLowerCase()) && vistas.add(p.ruta.toLowerCase()));
 }
 
+export function mejorasDe(nombre: string | undefined, todas: readonly Pieza[]): { fila: string; como: Pieza["clase"] }[] {
+	if (!nombre) return [];
+	const hay = (clase: Pieza["clase"]) => todas.some((p) => p.clase === clase && p.nombre === nombre);
+	const clases: Pieza["clase"][] = hay("hook") ? (hay("skill") ? ["skill", "hook"] : ["hook"]) : ["skill"];
+	return clases.map((como) => ({ fila: `Mejorar ${como === "hook" ? "el hook" : "la skill"} ${nombre}`, como }));
+}
+
 export const textoDePieza = (p: Pieza) => texto(p.ruta);
 
 export function pruebaDe(p: Pieza): string | undefined {

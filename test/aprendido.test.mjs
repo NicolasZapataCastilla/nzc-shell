@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { abiertos, anotarAprendido, aprendidoEnMarkdown, bloqueAprendido, carpetaDeAprendido, cambiarEstado, listarAprendido, olvidarAprendido, paraProponer, pedidoDesdeAprendido } from "../lib/aprendido.ts";
 import { borrar } from "../lib/borrar.ts";
-import { contarUso, guardarVersionAnterior, leerUsos, piezas, porRevisar, prenderPieza, skillLeida, tieneVersionAnterior, volverAVersionAnterior } from "../lib/skills-y-hooks.ts";
+import { contarUso, guardarVersionAnterior, leerUsos, mejorasDe, piezas, porRevisar, prenderPieza, skillLeida, tieneVersionAnterior, volverAVersionAnterior } from "../lib/skills-y-hooks.ts";
 
 const conCarpeta = (f) => {
 	const base = mkdtempSync(join(tmpdir(), "aprendido José Peña-"));
@@ -175,3 +175,13 @@ test("si otra pestaña está escribiendo, no se pisa su anotación: se dice y se
 		borrar(join(c, ".turno"), { carpeta: true });
 		assert.equal(cambiarEstado(c, aprendido.id, "dejado").estado, "dejado");
 	}));
+
+test("si una skill y un hook se llaman igual, se ofrecen los dos y la persona elige cuál mejorar", () => {
+	const una = (clase, nombre) => ({ clase, nombre, ruta: `C:/${clase}/${nombre}`, origen: "tuya", apagada: false, descripcion: "" });
+	const todas = [una("skill", "revisar-precios"), una("hook", "revisar-precios"), una("hook", "sin-force"), una("skill", "cerrar-caja")];
+	assert.deepEqual(mejorasDe("revisar-precios", todas), [{ fila: "Mejorar la skill revisar-precios", como: "skill" }, { fila: "Mejorar el hook revisar-precios", como: "hook" }]);
+	assert.deepEqual(mejorasDe("sin-force", todas), [{ fila: "Mejorar el hook sin-force", como: "hook" }]);
+	assert.deepEqual(mejorasDe("cerrar-caja", todas), [{ fila: "Mejorar la skill cerrar-caja", como: "skill" }]);
+	assert.deepEqual(mejorasDe("ya-no-esta", todas), [{ fila: "Mejorar la skill ya-no-esta", como: "skill" }]);
+	assert.deepEqual(mejorasDe(undefined, todas), []);
+});

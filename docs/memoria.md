@@ -95,5 +95,5 @@ Memoriam llega como submódulo en `memoriam/` (`git clone --recurse-submodules`;
 * **Dónde:** los de un proyecto, en `<proyecto>\.propositos\_aprendido\`, un archivo por error, así los ven todas sus partes y sesiones y viajan con la carpeta; los que valen para cualquier proyecto, en `%USERPROFILE%\.organizacion-agentica\aprendido\`, sin nombres ni datos de ninguno.
 * **Repetir:** el mismo error otra vez no crea otra nota: se suma a la que ya está, aunque tenga otras palabras. A la segunda, al terminar el pedido, la IA pregunta qué hacer: volverlo una skill, volverlo un hook, ahora no o no proponerlo más.
 * **Tener en cuenta:** cada sesión recibe al abrir hasta 8 errores abiertos, los más repetidos primero, en una línea cada uno y entre marcas, como nota y no como orden.
-* **Resolver:** cuando la skill o el hook queda guardado, el error se cierra y dice qué lo cuida. Si vuelve a pasar, se abre solo y propone mejorar esa misma skill o ese mismo hook en vez de crear otro.
+* **Resolver:** cuando la skill o el hook queda guardado, el error se cierra y dice qué lo cuida. Si vuelve a pasar, se abre solo y propone mejorar esa misma skill o ese mismo hook en vez de crear otro; si una skill y un hook se llaman igual, muestra los dos y eliges cuál.
 * **Prueba:** `test/aprendido.test.mjs` y el escenario `errores-aprendidos`.

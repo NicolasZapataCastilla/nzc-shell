@@ -8,7 +8,7 @@ import { abiertos, anotarAprendido, aprendidoEnMarkdown, bloqueAprendido, carpet
 import { enEspanol } from "../lib/herramientas.ts";
 import { proyectoDeCarpeta } from "../lib/proyectos.ts";
 import { confirmar, elegirConMouse } from "../lib/selector.ts";
-import { archivoDeUsos, contarUso, guardarVersionAnterior, mismaRuta, type Pieza, piezas, skillLeida } from "../lib/skills-y-hooks.ts";
+import { archivoDeUsos, contarUso, guardarVersionAnterior, mejorasDe, mismaRuta, type Pieza, piezas, skillLeida } from "../lib/skills-y-hooks.ts";
 
 const PAQUETE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VOLVER = "‹ Volver";
@@ -64,8 +64,7 @@ export default function aprendido(pi: ExtensionAPI): void {
 	const todos = (cwd: string) => carpetas(cwd).flatMap((carpeta) => listarAprendido(carpeta).map((a) => ({ a, carpeta })));
 	const donde = (cwd: string, id: string) => todos(cwd).find((x) => x.a.id === id);
 	const pedir = (texto: string) => pi.sendUserMessage(texto, ctxActual?.isIdle() ? undefined : { deliverAs: "followUp" });
-	const esHook = (a: { skill?: string }) => !!a.skill && piezas(getAgentDir(), ctxActual?.cwd ?? process.cwd(), PAQUETE).some((p) => p.clase === "hook" && p.nombre === a.skill);
-	const mejorarla = (a: { skill?: string }) => (esHook(a) ? `Mejorar el hook ${a.skill}` : `Mejorar la skill ${a.skill}`);
+	const mejoras = (a: { skill?: string }) => mejorasDe(a.skill, piezas(getAgentDir(), ctxActual?.cwd ?? process.cwd(), PAQUETE));
 	const releer = () => {
 		if (ctxActual) bloque = bloqueAprendido(abiertos(todos(ctxActual.cwd).map((x) => x.a)));
 	};
@@ -78,14 +77,18 @@ export default function aprendido(pi: ExtensionAPI): void {
 		porProponer = undefined;
 		const a = listarAprendido(pendiente.carpeta).find((x) => x.id === pendiente.id);
 		if (!a || !paraProponer(a)) return;
-		const mejorar = a.skill ? mejorarla(a) : SKILL;
-		const filas = a.skill ? [mejorar, DESPUES, DEJAR] : [SKILL, HOOK, DESPUES, DEJAR];
+		const opciones = mejoras(a);
+		const filas = [...(a.skill ? opciones.map((m) => m.fila) : [SKILL, HOOK]), DESPUES, DEJAR];
 		const detalle = [`Ya pasó ${a.veces.length} veces: ${a.tema}.`, `Cómo hacerlo bien: ${a.mejor}`, "", ...(a.skill ? [] : ["Skill: la IA lo sabe y lo aplica con criterio.", "Hook: una regla que se cumple siempre, sin gastar tokens."])];
 		acciones().avisar?.("pregunta");
 		const elegido = await elegirConMouse(ctx, "Un error que se repite", filas, DESPUES, { ancho: Math.min(96, Math.max(56, ...detalle.map((d) => d.length + 6))), detalle, visibles: filas.length });
 		if (elegido === DEJAR) cambiarEstado(pendiente.carpeta, a.id, "dejado");
-		else if (elegido === mejorar) pedir(pedidoDesdeAprendido(a, esHook(a) ? "hook" : "skill"));
+		else if (elegido === SKILL) pedir(pedidoDesdeAprendido(a, "skill"));
 		else if (elegido === HOOK) pedir(pedidoDesdeAprendido(a, "hook"));
+		else {
+			const mejora = opciones.find((m) => m.fila === elegido);
+			if (mejora) pedir(pedidoDesdeAprendido(a, mejora.como));
+		}
 		releer();
 		redibujar();
 	};
@@ -96,7 +99,8 @@ export default function aprendido(pi: ExtensionAPI): void {
 		if (!ctx || !x) return;
 		const { a, carpeta } = x;
 		acciones().abrirTexto?.({ id: `aprendido:${a.id}`, titulo: "ERROR APRENDIDO", subtitulo: carpeta === general() ? "Vale para todos tus proyectos" : "De este proyecto", markdown: aprendidoEnMarkdown(a) });
-		const opciones = [VOLVER, ...(a.estado === "abierto" ? [a.skill ? mejorarla(a) : SKILL, ...(a.skill ? [] : [HOOK]), DEJAR] : [REABRIR]), OLVIDAR];
+		const suyas = mejoras(a);
+		const opciones = [VOLVER, ...(a.estado === "abierto" ? [...(a.skill ? suyas.map((m) => m.fila) : [SKILL, HOOK]), DEJAR] : [REABRIR]), OLVIDAR];
 		const elegido = await elegirConMouse(ctx, a.tema, opciones, VOLVER, { ancho: Math.min(96, Math.max(48, a.mejor.length + 6)), detalle: [a.mejor], visibles: opciones.length });
 		if (!elegido || elegido === VOLVER) return;
 		if (elegido === DEJAR) cambiarEstado(carpeta, a.id, "dejado");
@@ -106,7 +110,7 @@ export default function aprendido(pi: ExtensionAPI): void {
 			if (!(await confirmar(ctx, "Olvidar este error", `«${a.tema}» se borra y la IA ya no lo tendrá en cuenta.`, { si: "Sí, olvidarlo", no: "No, dejarlo", marcarNo: true }))) return;
 			olvidarAprendido(carpeta, a.id);
 			ctx.ui.notify("Error olvidado.", "info");
-		} else pedir(pedidoDesdeAprendido(a, esHook(a) ? "hook" : "skill"));
+		} else pedir(pedidoDesdeAprendido(a, suyas.find((m) => m.fila === elegido)?.como ?? "skill"));
 		releer();
 		redibujar();
 	};
