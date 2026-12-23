@@ -15,7 +15,7 @@
 <a href="SEGURIDAD.md"><strong>Seguridad</strong></a>
 </p>
 
-<p>Versión 1.0.0 &bull; Windows 10 y 11 &bull; en español &bull; licencia MIT</p>
+<p>Versión 1.0.1 &bull; Windows 10 y 11 &bull; en español &bull; licencia MIT</p>
 
 <img src="docs/imagenes/pantalla.png" alt="La pantalla de nzc-shell: a la izquierda los archivos del proyecto, al medio el presupuesto de una feria y a la derecha la conversación con la IA, que explica qué cambió." width="100%">
 

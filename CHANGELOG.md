@@ -8,6 +8,14 @@ Qué trae cada versión de nzc-shell, de la más nueva a la más antigua. Cada v
 * Cada versión publicada lleva su etiqueta en Git (`v1.0.0`) y su número en `package.json`, en la portada y en la guía de instalación.
 * Un cambio que obliga a hacer algo para seguir usando nzc-shell se marca como **⚠ obliga** y dice qué hacer.
 
+## 1.0.1
+
+Tres arreglos:
+
+* **Mejorar lo que falló:** si una skill y un hook se llaman igual, la ventana de un error que se repite muestra los dos y eliges cuál mejorar; antes ofrecía solo el hook ([docs/memoria.md](docs/memoria.md#errores-aprendidos)).
+* **Notas de errores más cuidadas:** como nombre de skill o de hook solo se escribe uno que existe. Una contraseña dicha en ese lugar ya no queda en la nota.
+* **El verificador se queda en su carpeta temporal:** un enlace de carpeta que lleva afuera ya no le sirve para dejar fotos ni archivos en otro lado ([docs/modos-de-permiso.md](docs/modos-de-permiso.md)).
+
 ## 1.0.0
 
 Primera versión publicada. Trae:

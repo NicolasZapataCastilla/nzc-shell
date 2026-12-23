@@ -4,7 +4,7 @@
 
 Esta guía lleva una computadora con Windows **en blanco** hasta nzc-shell funcionando, en orden: cada paso solo necesita los anteriores. Se probó en Windows 10 Home; nzc-shell funciona hoy solo en **Windows**. Todo queda en una sola carpeta suya, `%LOCALAPPDATA%\nzc-shell`.
 
-> **Versión 1.0.0.** Las novedades llegan como versiones nuevas; cómo traerlas está en [Actualizar](#6-actualizar).
+> **Versión 1.0.1.** Las novedades llegan como versiones nuevas; cómo traerlas está en [Actualizar](#6-actualizar).
 
 Son dos repositorios que trabajan juntos:
 
