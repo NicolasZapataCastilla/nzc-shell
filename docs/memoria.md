@@ -91,7 +91,7 @@ Memoriam llega como submódulo en `memoriam/` (`git clone --recurse-submodules`;
 
 `extensions/aprendido.ts` y `lib/aprendido.ts`. El ciclo completo: la IA se equivoca, lo anota, lo tiene en cuenta y, si se repite, sale una skill o un hook que lo evita y que se mejora con el tiempo.
 
-* **Anotar:** la IA usa la herramienta `aprendido` después de corregir lo que rechazaste o de descubrir que algo que dio por terminado estaba mal. Guarda el tema, qué falló, por qué y cómo hacerlo bien, en una frase cada uno y con las claves ocultas. Un cambio de opinión o una falla arreglada antes de entregar no se anotan.
+* **Anotar:** la IA usa la herramienta `aprendido` después de corregir lo que rechazaste o de descubrir que algo que dio por terminado estaba mal. Guarda el tema, qué falló, por qué y cómo hacerlo bien, en una frase cada uno y con las claves ocultas. Si nombra una skill o un hook, tiene que existir: cualquier otro texto en ese lugar no se escribe. Un cambio de opinión o una falla arreglada antes de entregar no se anotan.
 * **Dónde:** los de un proyecto, en `<proyecto>\.propositos\_aprendido\`, un archivo por error, así los ven todas sus partes y sesiones y viajan con la carpeta; los que valen para cualquier proyecto, en `%USERPROFILE%\.organizacion-agentica\aprendido\`, sin nombres ni datos de ninguno.
 * **Repetir:** el mismo error otra vez no crea otra nota: se suma a la que ya está, aunque tenga otras palabras. A la segunda, al terminar el pedido, la IA pregunta qué hacer: volverlo una skill, volverlo un hook, ahora no o no proponerlo más.
 * **Tener en cuenta:** cada sesión recibe al abrir hasta 8 errores abiertos, los más repetidos primero, en una línea cada uno y entre marcas, como nota y no como orden.

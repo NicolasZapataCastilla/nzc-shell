@@ -6,9 +6,10 @@ import { Text } from "@earendil-works/pi-tui";
 import { acciones } from "../lib/acciones.ts";
 import { abiertos, anotarAprendido, aprendidoEnMarkdown, bloqueAprendido, carpetaDeAprendido, cambiarEstado, listarAprendido, olvidarAprendido, paraProponer, pedidoDesdeAprendido } from "../lib/aprendido.ts";
 import { enEspanol } from "../lib/herramientas.ts";
+import { listarPerfiles } from "../lib/perfiles.ts";
 import { proyectoDeCarpeta } from "../lib/proyectos.ts";
 import { confirmar, elegirConMouse } from "../lib/selector.ts";
-import { archivoDeUsos, contarUso, guardarVersionAnterior, mejorasDe, mismaRuta, type Pieza, piezas, skillLeida } from "../lib/skills-y-hooks.ts";
+import { archivoDeUsos, contarUso, guardarVersionAnterior, mejorasDe, mismaRuta, nombreConocido, type Pieza, piezas, skillLeida } from "../lib/skills-y-hooks.ts";
 
 const PAQUETE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VOLVER = "‹ Volver";
@@ -64,7 +65,12 @@ export default function aprendido(pi: ExtensionAPI): void {
 	const todos = (cwd: string) => carpetas(cwd).flatMap((carpeta) => listarAprendido(carpeta).map((a) => ({ a, carpeta })));
 	const donde = (cwd: string, id: string) => todos(cwd).find((x) => x.a.id === id);
 	const pedir = (texto: string) => pi.sendUserMessage(texto, ctxActual?.isIdle() ? undefined : { deliverAs: "followUp" });
-	const mejoras = (a: { skill?: string }) => mejorasDe(a.skill, piezas(getAgentDir(), ctxActual?.cwd ?? process.cwd(), PAQUETE));
+	const existentes = (): Pieza[] => [...piezas(getAgentDir(), ctxActual?.cwd ?? process.cwd(), PAQUETE), ...listarPerfiles(getAgentDir()).flatMap((p) => [...p.skills, ...p.hooks])];
+	const mejoras = (a: { skill?: string }) => mejorasDe(a.skill, existentes());
+	const nombrada = (dicho: string | undefined) => {
+		const cargadas = pi.getCommands().filter((c) => c.source === "skill").map((c) => c.name.replace(/^skill:/, ""));
+		return nombreConocido(dicho, [...existentes().map((p) => p.nombre), ...cargadas]);
+	};
 	const releer = () => {
 		if (ctxActual) bloque = bloqueAprendido(abiertos(todos(ctxActual.cwd).map((x) => x.a)));
 	};
@@ -146,19 +152,22 @@ export default function aprendido(pi: ExtensionAPI): void {
 				const x = p.id ? donde(ctx.cwd, p.id.trim()) : undefined;
 				if (!x) return responder("There is no mistake with that id. Use listar to see them.");
 				if (!p.skill?.trim()) return responder("Say in skill which skill or hook takes care of it now.");
-				cambiarEstado(x.carpeta, x.a.id, "resuelto", p.skill);
+				const cuida = nombrada(p.skill);
+				if (!cuida) return responder("Not closed: no skill or hook has that name. Save it first and pass its exact name.");
+				cambiarEstado(x.carpeta, x.a.id, "resuelto", cuida);
 				releer();
 				redibujar();
-				return responder(`Closed: «${x.a.tema}» is now covered by ${p.skill.trim()}. If it happens again, it opens by itself.`);
+				return responder(`Closed: «${x.a.tema}» is now covered by ${cuida}. If it happens again, it opens by itself.`);
 			}
 			const faltan = (["tema", "fallo", "causa", "mejor"] as const).filter((c) => !p[c]?.trim());
 			if (faltan.length) return responder(`anotar needs ${faltan.join(", ")}.`);
+			const skill = nombrada(p.skill);
 			const propia = delProyecto(ctx.cwd);
 			const carpeta = p.alcance === "siempre" || !propia ? general() : propia;
-			const { aprendido: a, repetido, volvio } = anotarAprendido(carpeta, { tema: p.tema!, fallo: p.fallo!, causa: p.causa!, mejor: p.mejor!, skill: p.skill, sesion: ctx.sessionManager.getSessionId() });
+			const { aprendido: a, repetido, volvio } = anotarAprendido(carpeta, { tema: p.tema!, fallo: p.fallo!, causa: p.causa!, mejor: p.mejor!, skill, sesion: ctx.sessionManager.getSessionId() });
 			if (repetido && paraProponer(a)) porProponer = { carpeta, id: a.id };
 			redibujar();
-			const cierre = "Go on with the request; do not talk about this note unless the person asks.";
+			const cierre = `${p.skill?.trim() && !skill ? "The skill was left out: none has that name. " : ""}Go on with the request; do not talk about this note unless the person asks.`;
 			if (volvio) return responder(`Logged again (${a.veces.length} times): ${volvio} was supposed to prevent it and did not. The person will be asked whether to improve it. ${cierre}`);
 			return responder(`${repetido ? `Logged again (${a.veces.length} times); the person will be asked whether to turn it into a skill or a hook` : "Logged"}: «${a.tema}». ${cierre}`);
 		},

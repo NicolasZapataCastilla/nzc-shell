@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { abiertos, anotarAprendido, aprendidoEnMarkdown, bloqueAprendido, carpetaDeAprendido, cambiarEstado, listarAprendido, olvidarAprendido, paraProponer, pedidoDesdeAprendido } from "../lib/aprendido.ts";
 import { borrar } from "../lib/borrar.ts";
-import { contarUso, guardarVersionAnterior, leerUsos, mejorasDe, piezas, porRevisar, prenderPieza, skillLeida, tieneVersionAnterior, volverAVersionAnterior } from "../lib/skills-y-hooks.ts";
+import { contarUso, guardarVersionAnterior, leerUsos, mejorasDe, nombreConocido, piezas, porRevisar, prenderPieza, skillLeida, tieneVersionAnterior, volverAVersionAnterior } from "../lib/skills-y-hooks.ts";
 
 const conCarpeta = (f) => {
 	const base = mkdtempSync(join(tmpdir(), "aprendido José Peña-"));
@@ -184,4 +184,11 @@ test("si una skill y un hook se llaman igual, se ofrecen los dos y la persona el
 	assert.deepEqual(mejorasDe("cerrar-caja", todas), [{ fila: "Mejorar la skill cerrar-caja", como: "skill" }]);
 	assert.deepEqual(mejorasDe("ya-no-esta", todas), [{ fila: "Mejorar la skill ya-no-esta", como: "skill" }]);
 	assert.deepEqual(mejorasDe(undefined, todas), []);
+});
+
+test("como nombre de skill o hook solo vale uno que existe: una contraseña dicha ahí no se escribe", () => {
+	const hay = ["revisar-precios", "sin-force"];
+	assert.equal(nombreConocido("revisar-precios", hay), "revisar-precios");
+	for (const dicho of [" Revisar-Precios ", "/skill:revisar-precios", "skill:revisar-precios", "«revisar-precios»", "`revisar-precios`"]) assert.equal(nombreConocido(dicho, hay), "revisar-precios", dicho);
+	for (const dicho of ["Rosita2024", "revisar-precios Rosita2024", "", "  ", undefined]) assert.equal(nombreConocido(dicho, hay), undefined, String(dicho));
 });

@@ -94,6 +94,11 @@ export function piezas(agente: string, cwd: string, paquete?: string): Pieza[] {
 	return lista.filter((p) => !vistas.has(p.ruta.toLowerCase()) && vistas.add(p.ruta.toLowerCase()));
 }
 
+export function nombreConocido(dicho: string | undefined, nombres: readonly string[]): string | undefined {
+	const pedido = (dicho ?? "").trim().replace(/^["'`«]+|["'`»]+$/g, "").replace(/^\/?skill:/i, "").toLowerCase();
+	return pedido ? nombres.find((n) => n.toLowerCase() === pedido) : undefined;
+}
+
 export function mejorasDe(nombre: string | undefined, todas: readonly Pieza[]): { fila: string; como: Pieza["clase"] }[] {
 	if (!nombre) return [];
 	const hay = (clase: Pieza["clase"]) => todas.some((p) => p.clase === clase && p.nombre === nombre);
