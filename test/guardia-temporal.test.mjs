@@ -1,7 +1,7 @@
 import test from "node:test";
 import { borrar } from "../lib/borrar.ts";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analizar, scriptEnTemporal, soloMira } from "../lib/guardia.ts";
@@ -22,6 +22,22 @@ test("mirar una página pasa: sin pasos en modo Plan; con pasos y fotos solo en 
 	for (const c of [`node "${P}" tienda.html pasos.mjs`, `node "${P}" tienda.html --salida fotos`, `node "${P}" tienda.html > a.txt`, `node -r ./x.js "${P}" tienda.html`, "node otro/mirar.mjs tienda.html", `node "${P}" tienda*`, `node "${P}" tienda.html && node borrar.mjs`]) assert.equal(soloMira(c, P), false, c);
 	assert.equal(scriptEnTemporal(`node "${P}" tienda.html "${T}/pasos.mjs" --salida "${T}/fotos"`, T, T, P), true);
 	for (const c of [`node "${P}" tienda.html pasos.mjs`, `node "${P}" tienda.html "${T}/pasos.mjs" --salida fotos`]) assert.equal(scriptEnTemporal(c, T, T, P), false, c);
+});
+
+test("un enlace de carpeta que sale de la temporal no sirve para dejar fotos, archivos ni scripts afuera", () => {
+	const P = "C:/Mis cosas/nzc/config/navegador/mirar.mjs";
+	const afuera = mkdtempSync(join(tmpdir(), "proyecto-ajeno-"));
+	const enlaces = [join(T, "enlace"), join(T, "propio")];
+	mkdirSync(join(T, "real"));
+	symlinkSync(afuera, enlaces[0], "junction");
+	symlinkSync(join(T, "real"), enlaces[1], "junction");
+	try {
+		for (const c of [`node "${P}" tienda.html --salida "${T}/enlace"`, `node "${P}" tienda.html --salida "${T}/enlace/fotos/nuevas"`, `node "${P}" tienda.html "${T}/enlace/pasos.mjs"`, `printf x > ${T}/enlace/a.txt`, `mkdir -p ${T}/enlace/sub`, `node ${T}/enlace/r.mjs`]) assert.equal(scriptEnTemporal(c, T, T, P), false, c);
+		for (const c of [`node "${P}" tienda.html --salida "${T}/propio/fotos"`, `printf x > ${T}/real/a.txt`, `mkdir -p ${T}/nueva/sub`]) assert.equal(scriptEnTemporal(c, T, T, P), true, c);
+	} finally {
+		for (const e of enlaces) rmdirSync(e);
+		borrar(afuera, { carpeta: true });
+	}
 });
 
 test("deja crear y correr scripts dentro de la carpeta temporal", () => {

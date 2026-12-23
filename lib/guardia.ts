@@ -289,6 +289,11 @@ export function soloLectura(comando: string): boolean {
 
 const TRANSFORMA_BASH = /[$`*?[\]{}]/;
 
+function contiene(carpeta: string, hijo: string): boolean {
+	const rel = relative(carpeta, hijo);
+	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
 function dentroDeCarpeta(ruta: string, carpeta: string): boolean {
 	if (TRANSFORMA_BASH.test(ruta)) return false;
 	const normal = (r: string) => {
@@ -297,8 +302,8 @@ function dentroDeCarpeta(ruta: string, carpeta: string): boolean {
 	};
 	const r = normal(ruta);
 	if (!/^[a-zA-Z]:\//.test(r) && !r.startsWith("/")) return false;
-	const rel = relative(resolve(normal(carpeta)), resolve(r));
-	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+	const [madre, destino] = [resolve(normal(carpeta)), resolve(r)];
+	return contiene(madre, destino) && contiene(lugarReal(madre), lugarReal(destino));
 }
 
 const INTERPRETES = new Set(["node", "python", "python3", "py"]);
@@ -949,10 +954,6 @@ export function borraSoloLoTemporal(h: Hallazgo, { cwd, zona, temporal }: { cwd:
 export function escribeFueraDeLaZona(ruta: string, { cwd, zona, temporal }: { cwd: string; zona: string; temporal?: string }): boolean {
 	if (!ruta.trim()) return false;
 	const destino = resolve(cwd, ruta.replace(/^["']|["']$/g, ""));
-	const contiene = (carpeta: string, hijo: string) => {
-		const rel = relative(carpeta, hijo);
-		return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
-	};
 	const real = lugarReal(destino);
 	const dentro = (carpeta: string) => contiene(resolve(carpeta), destino) && contiene(lugarReal(resolve(carpeta)), real);
 	return !dentro(zona) && !(temporal && dentro(temporal));
