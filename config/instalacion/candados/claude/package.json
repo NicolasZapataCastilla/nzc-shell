@@ -1,0 +1,7 @@
+{
+	"name": "nzc-shell-claude",
+	"private": true,
+	"dependencies": {
+		"pi-claude-bridge": "0.10.0"
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"carpeta": "%LOCALAPPDATA%\\nzc-shell",
+	"extras": [
+		{ "id": "claude", "nombre": "la suscripción de Claude", "pregunta": "la suscripción de Claude (Pro o Max) dentro de nzc-shell, con su Claude Code" },
+		{ "id": "navegador", "nombre": "el navegador del agente", "pregunta": "el navegador del agente y las pruebas con Playwright; usan Google Chrome" },
+		{ "id": "revision", "nombre": "la revisión de código", "pregunta": "la revisión de tipos y estilo del código antes de cada guardado, para quien programa" },
+		{ "id": "dictado", "nombre": "el dictado", "pregunta": "el dictado: hablar en vez de escribir, sin internet" }
+	],
+	"bajadas": [
+		{ "id": "node", "nombre": "Node.js 24.11.1", "para": "corre Pi y las piezas de nzc-shell", "megas": 34.7, "disco": 98.5, "destino": "versiones\\{version}\\node", "cuando": "siempre", "url": "https://nodejs.org/dist/v24.11.1/node-v24.11.1-win-x64.zip", "sha256": "5355ae6d7c49eddcfde7d34ac3486820600a831bf81dc3bdca5c8db6a9bb0e76", "carpetaDelZip": "node-v24.11.1-win-x64" },
+		{ "id": "pi", "nombre": "Pi 1.5.0", "para": "el agente, el motor de nzc-shell", "megas": 25, "disco": 135.3, "destino": "versiones\\{version}\\pi", "cuando": "siempre", "candado": "config/instalacion/candados/pi" },
+		{ "id": "web", "nombre": "pi-web-access 0.47.0", "para": "la búsqueda web del agente", "megas": 15.5, "disco": 70.4, "destino": "versiones\\{version}\\web", "cuando": "siempre", "candado": "config/instalacion/candados/web" },
+		{ "id": "claude", "nombre": "pi-claude-bridge 0.10.0", "para": "la suscripción de Claude dentro de nzc-shell; trae su Claude Code", "megas": 134.4, "disco": 439.9, "destino": "versiones\\{version}\\claude", "cuando": "claude", "candado": "config/instalacion/candados/claude" },
+		{ "id": "revision", "nombre": "Herramientas de revisión", "para": "revisan los tipos y el estilo del código antes de cada guardado", "megas": 62, "disco": 270.3, "destino": "versiones\\{version}\\revision", "cuando": "revision", "candado": "config/revision" },
+		{ "id": "busqueda", "nombre": "fd 10.5.2 y ripgrep 15.2.0", "para": "la búsqueda de archivos del agente", "megas": 3.2, "disco": 8.0, "destino": "versiones\\{version}\\bin", "cuando": "siempre" },
+		{ "id": "memoriam", "nombre": "Memoriam 1.0.0", "para": "la memoria de nzc-shell", "megas": 23, "disco": 23, "destino": "versiones\\{version}\\memoriam", "cuando": "siempre" },
+		{ "id": "navegador", "nombre": "Chrome DevTools MCP 1.13.0", "para": "el navegador del agente", "megas": 3.3, "disco": 19.0, "destino": "versiones\\{version}\\navegador", "cuando": "navegador", "candado": "config/instalacion/candados/navegador" },
+		{ "id": "chrome-equipo", "nombre": "Google Chrome", "para": "el navegador que usa el agente, con el instalador oficial de Google", "megas": 168.9, "disco": 535.1, "lugar": "el equipo", "cuando": "instalar-chrome", "firma": "Google LLC", "url": "https://dl.google.com/chrome/install/latest/chrome_installer.exe", "fuera": "Google Chrome, instalado en el equipo como un programa más (puede pedir permiso de administrador)" },
+		{ "id": "chrome", "nombre": "Chrome for Testing 159.0.8154.107", "para": "el navegador que usa el agente, en lugar de Google Chrome", "megas": 208.1, "disco": 453.9, "destino": "chrome", "cuando": "sin-chrome", "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.107/win64/chrome-win64.zip", "sha256": "7eac7362d6c9208bcc0add657aa0ea3db41d04f053c8315fed47e0fd36503b99", "carpetaDelZip": "chrome-win64" },
+		{ "id": "terminal", "nombre": "Windows Terminal 1.25.3131.0 portátil", "para": "la ventana donde corre nzc-shell", "megas": 11.6, "disco": 33.3, "destino": "terminal", "cuando": "sin-terminal", "url": "https://github.com/microsoft/terminal/releases/download/v1.25.3131.0/Microsoft.WindowsTerminal_1.25.3131.0_x64.zip", "sha256": "273d6f1502eca1b5bd95c43f5d4d7ec72cc503df340102f8659717e5bead3437", "carpetaDelZip": "terminal-1.25.3131.0" },
+		{ "id": "letra", "nombre": "JetBrains Mono 2.304", "para": "la letra de esa ventana, sin instalarla en el equipo", "megas": 5.4, "disco": 7.4, "destino": "letra", "cuando": "sin-terminal", "url": "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip", "sha256": "6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf", "carpetaDelZip": "fonts/ttf" },
+		{ "id": "dictado", "nombre": "Handy 0.10.0 y su modelo", "para": "dictar en vez de escribir (Ctrl + Espacio), sin internet", "megas": 721.7, "disco": 792.9, "destino": "handy", "marca": "handy.exe", "cuando": "dictado", "fuera": "una regla del cortafuegos que le cierra internet a Handy (pide permiso de administrador una vez)" }
+	]
+}

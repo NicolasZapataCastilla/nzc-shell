@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "navegador": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.13.0",
+        "--no-usage-statistics",
+        "--no-performance-crux",
+        "--viewport",
+        "1366x768"
+      ],
+      "env": {
+        "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
+      },
+      "exposure": "codemode",
+      "resumen": "Chrome para ver y probar páginas",
+      "etiqueta": "probar páginas web",
+      "description": "Navegador Chrome propio de nzc-shell (perfil aparte del personal) para revisar cómo se ve y funciona una página, un CRM o un sistema: abrir páginas, capturas, consola, red, clics y formularios. Para mirar una página: new_page({url}), luego take_screenshot({pageId}) y pasa el bloque de imagen a image() para verla."
+    },
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "exposure": "codemode",
+      "resumen": "documentación al día de librerías",
+      "etiqueta": "documentación de librerías",
+      "description": "Documentación al día de librerías y frameworks de programación (Context7, servidor remoto de Upstash): resolve-library-id da el identificador de la librería y query-docs trae la parte que responde la pregunta. Sirve la última versión de cada librería: si el proyecto fija otra, compárala con la versión de su package.json. Para Pi, lee mejor su documentación local (docs/ de @earendil-works/pi-coding-agent), que es la de la versión instalada. La consulta sale a internet: escríbela sin claves, datos personales ni código del proyecto."
+    }
+  }
+}

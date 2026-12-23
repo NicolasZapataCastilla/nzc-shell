@@ -1,0 +1,7 @@
+{
+	"name": "nzc-shell-web",
+	"private": true,
+	"dependencies": {
+		"pi-web-access": "0.47.0"
+	}
+}

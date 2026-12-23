@@ -1,0 +1,8 @@
+#!/bin/sh
+aqui="$(dirname "$0")"
+node="${NZC_NODE:-node}"
+"$node" "$aqui/revisar-mensaje.mjs" "$1" || exit 1
+. "$aqui/siguiente-hook.sh"
+siguiente="$(hook_siguiente commit-msg)"
+if [ -x "$siguiente" ]; then exec "$siguiente" "$@"; fi
+exit 0

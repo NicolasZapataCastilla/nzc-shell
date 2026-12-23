@@ -1,0 +1,146 @@
+import type { IdNivel } from "./niveles.ts";
+import type { ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { Medicion, OpcionesMedir } from "./medicion.ts";
+import type { VistaReparto } from "./orquestacion.ts";
+import type { VistaMemoria } from "./memoria-vista.ts";
+import type { Nota } from "../memoriam/pi/estado/nota.ts";
+import type { Hueco } from "../memoriam/pi/wiki/huecos.ts";
+import type { Aprendido } from "./aprendido.ts";
+import type { Decision } from "./decisiones.ts";
+import type { Pagina } from "../memoriam/pi/wiki/wiki.ts";
+import type { DatosSesion, Sesion } from "./sesiones.ts";
+import type { Proyecto } from "./proyectos.ts";
+import type { Perfil } from "./perfiles.ts";
+import type { IdPaso, PasoInicial } from "./primeros-pasos.ts";
+
+type Ctx = ExtensionCommandContext;
+
+export type Acciones = {
+	panel?: (oculto: boolean) => void;
+	panelOculto?: () => boolean;
+	razonamiento?: (oculto: boolean) => void;
+	razonamientoOculto?: () => boolean;
+	modelo?: (ctx: Ctx) => Promise<void>;
+	esfuerzo?: (ctx: Ctx) => Promise<void>;
+	historial?: (ctx: Ctx) => Promise<void>;
+	guia?: (ctx: Ctx) => Promise<void>;
+	estadisticas?: (ctx: Ctx) => Promise<void>;
+	dictado?: (ctx: Ctx) => Promise<void>;
+	dictadoDisponible?: () => boolean;
+	tareas?: () => { lista: { id: number; titulo: string; estado: string; nota?: string }[]; hechas: number };
+	cambiarTarea?: (id: number, cambio: "saltar" | "subir" | "bajar") => void;
+	menuTarea?: (id: number) => Promise<void>;
+	redibujarPanel?: () => void;
+	avisoEnPantalla?: (texto: string, tipo: "info" | "warning" | "error") => void;
+	comando?: (texto: string) => boolean;
+	nombrar?: (ctx: Ctx) => Promise<void>;
+	recargar?: (ctx: Ctx) => Promise<void>;
+	guiaEnCurso?: Promise<void>;
+	configuracion?: (ctx: ExtensionContext) => Promise<void>;
+	configuracionEnCurso?: Promise<void>;
+	recienConfigurado?: boolean;
+	planSolo?: { iniciar(): void; pausar(): void; seguir(): void; estado(): { activa: boolean; pausada: boolean; vueltas: number; tope: number } };
+	conocerte?: () => void;
+	conocerteEnCurso?: Promise<void>;
+	pedirFirma?: (ctx: ExtensionContext) => Promise<void>;
+	primerosPasos?: { lista(): PasoInicial[]; releer(): void; hacer(id: IdPaso): void };
+	guardar?: (ctx: Ctx) => Promise<void>;
+	cambios?: (ctx: Ctx) => Promise<void>;
+	rama?: (ctx: Ctx) => Promise<void>;
+	anchoChat?: () => number;
+	anchoPanel?: () => number;
+	releerGit?: () => void;
+	verPestana?: (arriba?: string, abajo?: string) => void;
+	resaltar?: (zona?: string) => void;
+	abrirTexto?: (t: { id: string; titulo: string; subtitulo: string; markdown: string }) => boolean;
+	textoAbierto?: () => string | undefined;
+	contexto?: (ctx: Ctx) => Promise<void>;
+	arranque?: (ctx: Ctx, usos: Map<string, number>) => string;
+	lugar?: () => { lugar: string; diferidas: string[] } | undefined;
+	abrirCambio?: (relativa: string) => boolean;
+	abrirDiferencia?: (d: {
+		relativa: string;
+		letra: "M" | "A" | "D" | "U" | "R";
+		mas?: number;
+		menos?: number;
+		titulo: string;
+		obtener: () => Promise<string | undefined>;
+	}) => boolean;
+	deshacer?: (ctx: Ctx) => Promise<void>;
+	puntos?: (ctx: Ctx) => Promise<void>;
+	avisar?: (tipo: "termino" | "error" | "pregunta" | "contexto" | "sesion") => void;
+	menuAvisos?: (ctx: Ctx) => Promise<void>;
+	atendiendoPedido?: () => boolean;
+	sesion?: { yo(): Sesion; datos(d: DatosSesion): void };
+	proposito?: (ctx: Ctx) => Promise<void>;
+	ponerProposito?: (proyecto?: string, proposito?: string, rama?: { nombre: string; carpeta: string; padre?: number }) => void;
+	asociacion?: () => { proyecto: string; proposito?: string; rama?: { nombre: string; carpeta: string; padre?: number } } | undefined;
+	prepararRama?: (proyecto: string, proposito: string, cwd: string) => Promise<{ rama: string; carpeta: string }>;
+	recibirUnion?: (proyecto?: string) => void;
+	recibirDecision?: (accion: "cerrar" | "seguir" | "rechazo", texto: string) => void;
+	proyectosAlaVista?: () => Promise<void>;
+	pedirEspacioDeProyectos?: (ctx: ExtensionContext) => Promise<string | undefined>;
+	releerProyectos?: () => void;
+	procesoMenu?: (id: number) => Promise<void>;
+	nuevaSesionEn?: (proyecto: Proyecto) => Promise<void>;
+	trabajarEnProposito?: (proyecto: Proyecto, proposito: string) => Promise<void>;
+	verProyecto?: (proyecto: Proyecto) => void;
+	grabarReceta?: (proyecto: string) => Promise<void>;
+	reparto?: {
+		vista(cwd: string): VistaReparto | undefined;
+		paso(puesto: string, i: number): Promise<void>;
+		agregar(puesto: string): Promise<void>;
+		tope(puesto: string): Promise<void>;
+		sinFila(puesto: string): Promise<void>;
+		menu(): Promise<void>;
+		principal(): Promise<void>;
+		nivel(id: IdNivel): Promise<void>;
+		postulante(modelo: string): Promise<void>;
+		nombre(cwd: string): string | undefined;
+	};
+	etapa?: () => string | undefined;
+	riesgoFijado?: () => string | undefined;
+	memoria?: {
+		vista(): VistaMemoria;
+		recargar(): void;
+		ver(id: number): void;
+		wiki(p: Pagina): void;
+		pregunta(h: Hueco): void;
+		nota(n: Nota): void;
+		acompanar(): void;
+		sobreTi(): void;
+		detalle(): void;
+	};
+	aprendido?: {
+		lista(): Aprendido[];
+		ver(id: string): Promise<void>;
+	};
+	skillsYHooks?: { resumen(cwd: string): { skills: number; hooks: number; revisar: number } };
+	perfiles?: {
+		menu(ctx: Ctx): Promise<"volver" | undefined>;
+		traer(ctx: ExtensionContext, ruta: string, origen: string, instalarRevisor: (ctx: ExtensionContext) => Promise<string | undefined>, soloRevisar?: boolean): Promise<{ bien: boolean; motivo: string; perfil?: Perfil }>;
+		ver(ctx: Ctx, p: Perfil): Promise<"volver" | undefined>;
+	};
+	instalarRevisor?: (ctx: ExtensionContext) => Promise<string | undefined>;
+	decisiones?: {
+		lista(): { decision: Decision; deEsta: boolean }[];
+		responder(d: Decision): void;
+	};
+	medir?: (modelo: string, o: OpcionesMedir) => Promise<Medicion>;
+	cuentas?: () => Promise<void>;
+	frenoDeConexion?: (ctx: ExtensionContext, servidor: string) => Promise<string | undefined>;
+	quitarConexion?: (ctx: Ctx, servidor: string) => Promise<boolean>;
+	btw?: (ctx: Ctx) => Promise<void>;
+	unirRama?: (rama: string) => Promise<boolean>;
+	unirRamaDeProposito?: (rama: string) => Promise<boolean>;
+	propositoAbiertoDeRama?: (rama: string) => string | undefined;
+	cerrarPropositoDescartado?: (rama: string) => boolean;
+	confirmar?: (ctx: unknown, titulo: string, mensaje: string, textos?: { si?: string; no?: string; marcarNo?: boolean }) => Promise<boolean>;
+};
+
+const ESPACIO = Symbol.for("organizacion-agentica.acciones");
+const global = globalThis as typeof globalThis & { [ESPACIO]?: Acciones };
+
+export function acciones(): Acciones {
+	return (global[ESPACIO] ??= {});
+}

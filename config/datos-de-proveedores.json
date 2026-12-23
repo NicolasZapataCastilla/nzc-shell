@@ -1,0 +1,30 @@
+{
+	"_que_es": "Lo que cada proveedor dice que hace con lo que le envías, para la ficha de cada postulante (lib/postulantes.ts). Solo lo verificado en su página, con enlace y fecha; se revisa cuando vence (cada 6 meses). La clave es el proveedor de Pi.",
+	"vence_en_dias": 183,
+	"proveedores": {
+		"claude-bridge": {
+			"cuenta": "Claude (suscripción)",
+			"texto": "Puede entrenar sus modelos con tus conversaciones si no lo apagas en la configuración de privacidad de tu cuenta. Con el entrenamiento activado las guarda hasta 5 años; sin él, 30 días.",
+			"enlace": "https://www.anthropic.com/news/updates-to-our-consumer-terms",
+			"fecha": "2026-11-22"
+		},
+		"openai": {
+			"cuenta": "ChatGPT (suscripción)",
+			"texto": "Por defecto usa tus conversaciones (también las de Codex) para mejorar sus modelos. Se apaga en Configuración, Controles de datos, \"Mejorar el modelo para todos\".",
+			"enlace": "https://help.openai.com/en/articles/7730893-data-controls-faq",
+			"fecha": "2026-11-22"
+		},
+		"openai-codex": {
+			"cuenta": "ChatGPT (suscripción, conexión antigua)",
+			"texto": "Por defecto usa tus conversaciones (también las de Codex) para mejorar sus modelos. Se apaga en Configuración, Controles de datos, \"Mejorar el modelo para todos\".",
+			"enlace": "https://help.openai.com/en/articles/7730893-data-controls-faq",
+			"fecha": "2026-11-22"
+		},
+		"deepseek": {
+			"cuenta": "DeepSeek (API)",
+			"texto": "Sus condiciones no dicen con claridad si entrena con lo que envías por la API ni cuánto tiempo lo guarda: su política de privacidad guarda los datos mientras exista la cuenta. No le envíes datos sensibles.",
+			"enlace": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+			"fecha": "2026-11-22"
+		}
+	}
+}

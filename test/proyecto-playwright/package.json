@@ -1,0 +1,12 @@
+{
+  "name": "proyecto-playwright",
+  "private": true,
+  "description": "Proyecto mínimo con recetas de Playwright para la prueba real de test/pruebas.test.mjs.",
+  "scripts": {
+    "servidor": "node servidor.mjs",
+    "pruebas": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
